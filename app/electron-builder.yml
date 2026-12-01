@@ -1,0 +1,58 @@
+appId: ai.thesmartestcat.app
+productName: The Smartest Cat AI
+copyright: Copyright © 2026 The Smartest Cat AI
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  - '!**/*.map'
+asar: true
+asarUnpack:
+  - node_modules/@remotion/**
+extraResources:
+  - from: resources/video
+    to: video
+  - from: resources/music
+    to: music
+  # resources/release.json is not shipped as a file: it is baked into the main bundle (electron.vite.config.ts)
+  - from: resources/chrome-headless-shell
+    to: chrome-headless-shell
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/agent-skill
+    to: agent-skill
+win:
+  executableName: SmartestCatAI
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: SmartestCatAI-Setup-${version}.${ext}
+  shortcutName: The Smartest Cat AI
+  uninstallDisplayName: The Smartest Cat AI
+  createDesktopShortcut: always
+  license: build/EULA.txt
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  runAfterFinish: true
+  include: build/installer.nsh
+  multiLanguageInstaller: true
+  displayLanguageSelector: true
+  # No hi_IN: the Hindi language file in the NSIS that electron-builder bundles (3.0.4.1) does not compile.
+  installerLanguages: [en_US, ru_RU, es_ES, pt_BR, de_DE, fr_FR, it_IT, tr_TR, id_ID, ja_JP, ko_KR]
+  deleteAppDataOnUninstall: false
+npmRebuild: false
+# latest.yml for auto-update is written to dist/ (upload it with the installer to the folder in release.json -> updateUrl)
+publish:
+  provider: generic
+  url: https://updates.invalid/the-smartest-cat-ai

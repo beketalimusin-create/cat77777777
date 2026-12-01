@@ -1,0 +1,75 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Anton; src: url(fonts/anton.woff2); }
+@font-face { font-family: Playfair; src: url(fonts/playfair.woff2); }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: #ece2cc; position: relative; font-family: Georgia, serif; }
+.paper { position: absolute; inset: 0; background:
+  radial-gradient(ellipse at 50% 45%, rgba(255,250,236,.75), rgba(0,0,0,0) 60%),
+  radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(90,60,20,.28) 100%); }
+.fibre { position: absolute; inset: 0; opacity: .55; mix-blend-mode: multiply; }
+.cut { position: absolute; filter: drop-shadow(10px 14px 10px rgba(60,40,10,.35)); }
+.cut .inner { width: 100%; height: 100%; background-size: cover; background-position: center; }
+.bw { filter: grayscale(1) contrast(1.25) brightness(1.05) sepia(.18); }
+.tape { position: absolute; width: 150px; height: 46px; background: rgba(240,226,170,.78);
+  box-shadow: 0 2px 3px rgba(0,0,0,.12); }
+.hand { font-family: 'Ink Free', 'Segoe Print', cursive; color: #1d1a17; }
+.label { position: absolute; font-size: 44px; }
+h1 { position: absolute; left: 110px; top: 770px; margin: 0; font-family: Anton, Impact, sans-serif; font-weight: 400;
+  font-size: 118px; line-height: 1.02; color: #191714; letter-spacing: .5px; }
+.hl { position: relative; z-index: 1; padding: 0 14px; }
+.hl::before { content: ''; position: absolute; z-index: -1; left: -6px; right: -10px; top: 30%; bottom: 4%;
+  background: #f7d33a; transform: rotate(-1.2deg); border-radius: 6px 22px 10px 18px; opacity: .95; }
+.pill { position: absolute; left: 112px; top: 690px; background: #c9382b; color: #fff8ec; font-family: Anton, sans-serif;
+  font-size: 34px; letter-spacing: 3px; padding: 8px 22px 6px; border-radius: 40px; transform: rotate(-2deg); }
+.stamp { position: absolute; right: 150px; bottom: 120px; color: #b3322a; border: 6px solid #b3322a; border-radius: 12px;
+  font-family: Anton, sans-serif; font-size: 72px; padding: 6px 26px 2px; transform: rotate(-9deg); opacity: .82;
+  mix-blend-mode: multiply; letter-spacing: 4px; }
+svg.ink { position: absolute; inset: 0; pointer-events: none; }
+.src { position: absolute; left: 1210px; top: 650px; font-family: Georgia, serif; font-style: italic; font-size: 24px; color: #5b4a35; }
+</style></head>
+<body>
+<div class="paper"></div>
+<svg class="fibre" width="1920" height="1080"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" seed="4"/>
+  <feColorMatrix values="0 0 0 0 .45  0 0 0 0 .36  0 0 0 0 .22  0 0 0 .55 0"/></filter><rect width="1920" height="1080" filter="url(#n)"/></svg>
+
+<!-- the ship, torn out of an old print -->
+<div class="cut" id="ship" style="left:90px; top:70px; width:1060px; height:640px; transform: rotate(-2.5deg)">
+  <div class="inner bw" style="background-image:url(img/h3.jpg); background-position: 50% 58%"></div></div>
+<div class="tape" style="left:120px; top:52px; transform: rotate(-38deg)"></div>
+<div class="tape" style="left:1030px; top:640px; transform: rotate(-30deg)"></div>
+
+<!-- the inquiry, a second scrap -->
+<div class="cut" id="inq" style="left:1240px; top:120px; width:560px; height:420px; transform: rotate(4deg)">
+  <div class="inner bw" style="background-image:url(img/c1b1.jpg); background-position: 40% 40%"></div></div>
+<div class="tape" style="left:1450px; top:96px; transform: rotate(6deg); width:120px"></div>
+
+<svg class="ink" width="1920" height="1080">
+  <!-- red pen circle round the crow's nest -->
+  <path d="M 840 262 C 790 250, 772 300, 800 332 C 832 366, 890 350, 894 306 C 898 268, 862 248, 826 258" fill="none" stroke="#c9382b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M 892 280 C 930 240, 960 222, 1000 212" fill="none" stroke="#1d1a17" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>
+  <path d="M 900 262 L 892 282 L 914 282" fill="none" stroke="#1d1a17" stroke-width="4" stroke-linecap="round"/>
+</svg>
+<div class="label hand" style="left:880px; top:150px; font-size:38px; width:330px; transform: rotate(-4deg)">the crow's nest</div>
+<div class="label hand" style="left:1290px; top:560px; font-size:36px; transform: rotate(2deg)">London inquiry, 1912</div>
+
+<div class="pill">CHAPTER 2</div>
+<h1>The lookouts had<br><span class="hl">no binoculars</span></h1>
+<div class="stamp">APRIL 1912</div>
+</body>
+<script>
+// torn paper edges: a jagged polygon for each scrap
+function torn(el, amp, seed) {
+  let s = seed; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280
+  const pts = []; const n = 60
+  for (let i = 0; i <= n; i++) pts.push([i / n * 100, r() * amp])
+  for (let i = 0; i <= n; i++) pts.push([100 - r() * amp, i / n * 100])
+  for (let i = n; i >= 0; i--) pts.push([i / n * 100, 100 - r() * amp])
+  for (let i = n; i >= 0; i--) pts.push([r() * amp, i / n * 100])
+  el.style.clipPath = 'polygon(' + pts.map(p => p[0].toFixed(2) + '% ' + p[1].toFixed(2) + '%').join(',') + ')'
+}
+torn(document.querySelector('#ship .inner'), 1.4, 7)
+torn(document.querySelector('#inq .inner'), 2.2, 11)
+</script>
+</html>

@@ -1,0 +1,119 @@
+// Quick checks for the pure main-process modules: node scripts/test-text.mjs  (add --net for the Wikipedia check)
+import { build } from 'esbuild'
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import http from 'node:http'
+
+const tmp = mkdtempSync(path.join(tmpdir(), 'cat-test-'))
+async function load(file) {
+  const out = path.join(tmp, path.basename(file).replace('.ts', '.mjs'))
+  await build({ entryPoints: [file], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' })
+  return import(pathToFileURL(out).href)
+}
+let n = 0
+const ok = (name) => console.log('ok', ++n, name)
+
+// ---------- text.ts ----------
+const T = await load('src/main/text.ts')
+assert.equal(T.noAngles('a <b> c'), 'a ‹b› c'); ok('no angle brackets')
+assert.equal(T.norm('«Вперёд, — сказал он!»'), 'вперёд сказал он'); ok('quote normalisation keeps Cyrillic')
+assert.ok(T.norm('Il a dit: « Nous partons »').includes('nous partons')); ok('French quotes')
+const credits = ['Image credits\n' + Array.from({ length: 20 }, (_, i) => `Автор ${i}, CC BY 4.0 (https://commons.wikimedia.org/wiki/File:${i}.jpg)`).join('\n'), 'Music\n"Inspired" Kevin MacLeod']
+const longRu = 'Это очень длинное описание видео на русском языке. '.repeat(120)
+const src = Array.from({ length: 30 }, (_, i) => `- Источник номер ${i}: https://example.org/${i}`)
+const d = T.fitDescription(longRu, '00:00 Начало\n01:10 Глава', src, credits)
+assert.ok(Buffer.byteLength(d, 'utf8') <= 5000, 'fits 5000 bytes'); ok('Russian description fits 5000 bytes: ' + Buffer.byteLength(d, 'utf8'))
+assert.ok(d.includes('Автор 19') && d.includes('Kevin MacLeod'), 'credits kept'); ok('licence credits are never cut')
+assert.ok(d.includes('00:00 Начало'), 'chapters kept'); ok('chapters kept while there is room')
+{
+  // a long video: the credits alone are over 5000 bytes. Links go first, a credit line is never cut in the middle.
+  const many = (n, len) => ['Image credits\n' + Array.from({ length: n }, (_, i) => `Автор номер ${i} · CC BY-SA 4.0 · commons.wikimedia.org/wiki/File:${'Очень_длинное_имя_'.repeat(len)}${i}.jpg`).join('\n'), 'Music\n"Inspired" Kevin MacLeod']
+  const a = T.fitDescription(longRu, '00:00 Начало', src, many(60, 3))
+  assert.ok(Buffer.byteLength(a, 'utf8') <= 5000, 'fits'); assert.ok(a.includes('Автор номер 59 · CC BY-SA 4.0') && !a.includes('commons.wikimedia'), 'every author kept, links dropped')
+  assert.ok(a.includes('Kevin MacLeod'), 'music credit kept'); ok('too many credits: links dropped, every author and licence kept')
+  const b = T.fitDescription('x', '', [], many(400, 1))
+  assert.ok(Buffer.byteLength(b, 'utf8') <= 5000, 'fits'); assert.ok(/\+ \d+ more$/.test(b), 'says how many more')
+  assert.ok(b.split('\n').slice(1, -1).every((l) => /^Автор номер \d+ · CC BY-SA 4\.0$/.test(l)), 'no line cut in the middle'); ok('far too many credits: whole lines only, then "+ N more"')
+}
+const short = T.fitDescription('Short text', '', ['- a: https://a'], ['Music\nx'])
+assert.equal(short, 'Short text\n\nSources\n- a: https://a\n\nMusic\nx'); ok('short description unchanged')
+assert.equal(T.labelsFor('Russian').chapter, 'ГЛАВА'); assert.equal(T.labelsFor('Klingon').chapter, 'CHAPTER'); ok('video labels by language')
+assert.equal(T.nextFreeReset(Date.UTC(2026, 10, 28, 18, 30)), Date.UTC(2026, 10, 29, 0, 5)); ok('free limit resumes at 00:05 UTC (05:05 in Astana)')
+assert.equal(T.nextFreeReset(Date.UTC(2026, 11, 31, 23, 59)), Date.UTC(2027, 0, 1, 0, 5)); ok('resume time crosses the new year')
+{
+  const ch = T.wordChunks('В апреле 1912 года, впередсмотрящие «Титаника» остались без биноклей.', 'ru', 10, 6)
+  const all = ch.flatMap((c) => c.words.map((w) => w.w))
+  assert.deepEqual(all, ['В', 'апреле', '1912', 'года,', 'впередсмотрящие', 'Титаника', 'остались', 'без', 'биноклей.'])
+  assert.equal(ch[0].at, 10); assert.ok(Math.abs(ch.at(-1).end - 16) < 0.02)
+  assert.ok(ch.every((c) => c.words.length <= 3)); assert.equal(ch.find((c) => c.words.some((w) => w.w === 'года,')).words.at(-1).w, 'года,')
+  for (let i = 1; i < all.length; i++) assert.ok(ch.flatMap((c) => c.words)[i].at > ch.flatMap((c) => c.words)[i - 1].at)
+  ok('Shorts captions: words in order, commas end a chunk, timing fills the line')
+  const ja = T.wordChunks('タイタニック号の見張りは双眼鏡を持っていなかった。', 'ja', 0, 4)
+  assert.ok(ja.flatMap((c) => c.words).length >= 5); ok('Shorts captions split Japanese without spaces')
+  const cap = T.socialCaption('Почему у них не было биноклей', ['Титаник', 'Titanic history', '1912', 'Титаник', 'a', 'ice', 'sea', 'ships'])
+  assert.equal(cap, 'Почему у них не было биноклей' + String.fromCharCode(10, 10) + '#Титаник #Titanichistory #1912 #ice #sea'); ok('TikTok caption: title plus five clean hashtags')
+  const cli = T.parseCli(['--make', 'Почему у Титаника не было биноклей', '--make=Short', '--minutes', '4', '--language', 'russian', '--shorts', '2'])
+  assert.deepEqual(cli, { topics: ['Почему у Титаника не было биноклей'], defaults: { minutes: 4, language: 'Russian', shorts: 2, makeShort: true } })
+  assert.equal(T.parseCli(['--inspect', 'x']), null); ok('command line: topics to the queue, short topics and unknown flags ignored')
+}
+
+// ---------- server.ts: token, path escape, ranges, deleted file ----------
+const S = await load('src/main/server.ts')
+const root = path.join(tmp, 'Projects'), sibling = path.join(tmp, 'Projects_backup')
+mkdirSync(path.join(root, 'p1'), { recursive: true }); mkdirSync(sibling, { recursive: true })
+writeFileSync(path.join(root, 'p1', 'a.json'), '0123456789')
+writeFileSync(path.join(sibling, 'secret.json'), 'secret')
+await S.startServer({ p: root })
+const url = S.fileUrl('p', 'p1/a.json')
+const get = (u, headers = {}) => new Promise((res) => http.get(u, { headers }, (r) => { let b = ''; r.on('data', (c) => (b += c)); r.on('end', () => res({ s: r.statusCode, b, h: r.headers })) }).on('error', () => res({ s: 0 })))
+assert.equal((await get(url)).b, '0123456789'); ok('serves a project file with the token')
+const noTok = url.replace(/\/[0-9a-f]{36}\//, '/')
+assert.equal((await get(noTok)).s, 404); ok('no token: 404')
+assert.equal((await get(url.replace('p1/a.json', '..%2FProjects_backup%2Fsecret.json'))).s, 404); ok('sibling folder with the same prefix: 404')
+const r1 = await get(url, { Range: 'bytes=2-4' }); assert.equal(r1.s, 206); assert.equal(r1.b, '234'); ok('range 2-4')
+const r2 = await get(url, { Range: 'bytes=-3' }); assert.equal(r2.b, '789'); ok('suffix range')
+assert.equal((await get(url, { Range: 'bytes=50-60' })).s, 416); ok('range past the end: 416')
+rmSync(path.join(root, 'p1', 'a.json'))
+assert.equal((await get(url)).s, 404); ok('deleted file: 404, no crash')
+
+// ---------- estimate.ts ----------
+const E = await load('src/main/estimate.ts')
+const free = { model: 'x:free', free: true, local: false, priceIn: 0, priceOut: 0 }
+const freePlan = Object.fromEntries(['producer', 'researcher', 'writer', 'factchecker', 'storyboarder', 'archivist', 'artist', 'narrator', 'inspector', 'packager'].map((a) => [a, free]))
+const ef = E.estimateVideo({ minutes: 6, shorts: 1, webResearch: false, frugal: true, localVoice: false, plan: freePlan })
+assert.equal(ef.usd, 0); assert.ok(ef.freeRequests > 50 && ef.freeRequests < 90, String(ef.freeRequests)); ok(`free team, 6 min: $0, ${ef.freeRequests} free requests`)
+const el = E.estimateVideo({ minutes: 6, shorts: 1, webResearch: false, frugal: true, localVoice: true, plan: freePlan })
+assert.ok(el.freeRequests < 30, String(el.freeRequests)); ok(`free team with a local voice: ${el.freeRequests} free requests`)
+const paid = (i, o) => ({ model: 'm', free: false, local: false, priceIn: i, priceOut: o })
+const cheapPlan = { ...Object.fromEntries(Object.keys(freePlan).map((a) => [a, paid(0.3, 1.2)])), researcher: { ...paid(1, 1), perRequest: 0.006 }, artist: { ...paid(0, 0), perImage: 0.035 }, narrator: paid(4, 0) }
+const ec = E.estimateVideo({ minutes: 6, shorts: 1, webResearch: true, frugal: false, localVoice: false, plan: cheapPlan })
+// real cheap-team run, 6 minutes, 13 AI pictures: $0.49
+assert.ok(ec.usd > 0.25 && ec.usd < 0.9, String(ec.usd)); assert.equal(ec.freeRequests, 0); ok(`cheap team, 6 min: $${ec.usd}`)
+
+// ---------- xmeml.ts ----------
+const X = await load('src/main/xmeml.ts')
+assert.equal(X.pathUrl('C:\\Users\\Админ\\a b.png'), 'file://localhost/C:/Users/%D0%90%D0%B4%D0%BC%D0%B8%D0%BD/a%20b.png'); ok('file URLs for Cyrillic folders and spaces')
+const xml = X.buildXmeml({ name: 'Test & <1>', fps: 30, width: 1920, height: 1080, total: 10, clips: [
+  { kind: 'video', track: 1, file: 'C:\\p\\a.jpg', start: 0, dur: 4, still: true },
+  { kind: 'video', track: 1, file: 'C:\\p\\a.jpg', start: 4, dur: 6, still: true },
+  { kind: 'audio', track: 1, file: 'C:\\p\\v.wav', start: 0.4, dur: 3.2, srcDur: 3.2 },
+  { kind: 'audio', track: 2, file: 'C:\\p\\m.mp3', start: 0, dur: 10, srcDur: 120, level: 0.16 },
+] })
+const opens = (xml.match(/<clipitem /g) || []).length, closes = (xml.match(/<\/clipitem>/g) || []).length
+assert.equal(opens, 4); assert.equal(closes, 4); ok('four clips, every one closed')
+assert.ok(xml.includes('<file id="file-1"/>'), 'second use of a picture refers to the first'); ok('a repeated picture is referenced, not repeated')
+assert.ok(xml.includes('<start>12</start><end>108</end>'), 'voice at 0.4 s for 3.2 s = frames 12-108'); ok('voice clip frames')
+assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</value>')); ok('names escaped, music level kept')
+
+// ---------- research.ts (network, optional) ----------
+if (process.argv.includes('--net')) {
+  const R = await load('src/main/research.ts')
+  const f = await R.wikiSources(['Titanic lookouts binoculars', 'RMS Titanic'], 'Russian')
+  assert.ok(f.length >= 2, 'found articles'); ok(`Wikipedia: ${f.length} articles: ` + f.map((x) => x.publisher + ' ' + x.title).join('; '))
+  assert.ok(f.every((x) => x.url.startsWith('https://') && x.text.length > 400)); ok('articles have URLs and text')
+}
+console.log('ALL', n, 'CHECKS PASSED')
+process.exit(0)

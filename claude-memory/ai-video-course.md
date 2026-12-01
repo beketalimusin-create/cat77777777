@@ -1,0 +1,25 @@
+---
+name: ai-video-course
+description: "Paid English course on making and monetizing AI videos ($99, video + PDF guides); where the files live, guide pipeline, state on 2026-11-23"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 2220a5fb-99d2-4181-a7d0-b53b33871e06
+  modified: 2026-11-24T08:45:29.382Z
+---
+
+Course "Faceless AI Channel: Zero to Monetized" (working title), started 2026-11-23. English, $99, video lessons + full PDF guides, for total beginners. Co-authored with an expert whose channel is already monetized (proves income); Herodotus is shown honestly as the path in progress. Approach C: universal method + documentary niche worked end to end, plus TikTok and Instagram expansion.
+- Design doc: tp/final/course/2026-11-23-ai-video-course-design.md (Modules 0-9 + Level 2 bonus). Still waiting for the expert's niche and numbers, recording format, launch date.
+- Test lesson M1: tp/final/course/Lesson_1_How_YouTube_Pays_You_TEST.mp4 (Remotion CourseL1.tsx, bram voice, Kevin MacLeod "Inspired" CC BY, needs credit).
+- PDF guides: course/guide/<module>/guide.html -> Chrome headless print -> guide.pdf; render.sh makes PNG pages + contact sheets (pypdfium2 + Pillow in ~/herodotus/.venv). Final PDFs copied to tp/final/course/. Style: paper #F2EEE5, ink #16181D, accent #FF4A2E, green #18925A, Anton + Segoe UI + Share Tech Mono, US Letter.
+- Screenshots: Playwright MCP saves only under C:\.playwright-mcp (use filename ".playwright-mcp/x.png"); set YouTube cookie PREF=hl=en&gl=US for English UI. Google Help collapsed sections: clone into a fixed overlay to capture.
+- Facts verified 2026-11-23: new YPP bar from 1 Feb 2027 = 1,000 subs + 8,000 h/365 d or 20M Shorts/90 d; Shorts revenue needs 10M/90 d from then; AI disclosure is now "AI use" under Attributes and doesn't hurt monetization; policy section "Generic or Repetitive Content".
+
+- Guides done 2026-11-23: M1 (20 p), M2 Niche (18), M3 Channel setup (15), M4 Research/scripts (15), M5 Voice/visuals (14), M6 CapCut edit (12), M7 Titles/thumbnails (13), M8 Grow (13), Bonus Toolkit (14, course/guide/tk, Bonus_Creator_Toolkit_Guide.pdf), M9 TikTok/IG (15, 2026-11-24), all in tp/final/course/Module_0N_*.pdf. Shared CSS course/guide/base.css, render: bash course/guide/render.sh mN. Bonus Level 2 pipeline (15, course/guide/l2, Bonus_Level_2_Automate_Your_Pipeline_Guide.pdf, 2026-11-24: 8 stages from tp/kim files, Claude Code + faster-whisper + Remotion screenshots, Remotion free for 1-3 people, 4-week prompt plan). M0 Start Here (12 p, 30-day roadmap, co-author box pending). 2026-11-24 the whole Claude side of the course was finished: 45 lesson scripts (course/scripts/*.md + All_Lesson_Scripts.pdf via mk_pdf.py), Prompt Pack (course/guide/pp, 8 p), Final Upload Checklist (course/guide/cl, 2 p), Content_Plan_Tracker.xlsx (course/kit/mk_xlsx.py, system python has openpyxl), Sales_Page.md (course/sales, [NEED] marks for co-author proof, refunds, testimonials). Index for Бекет: tp/final/course/СОДЕРЖАНИЕ_КУРСА.md.
+- 2026-11-24 Бекет said: make the course fully finished, no placeholders, write by fact, he edits later. Co-author removed from all texts; refund 14 days + free updates 12 months written as defaults on the sales page.
+- Video lessons pipeline (all 45 lessons, AI voice bram at 1.0x, no burned subtitles): narration = course/scripts/*.md SAY lines; scenes = course/lessons/specs/<M00..M09,B1,B2>.py (one entry per script block, list = split with own "say"; DEMO blocks need "say"); template proj/aces/tp/course/Lesson.tsx (+ index.ts, public_course with img/ and img/pages/ guide PNGs); run: `bash course/lessons/run.sh <ids>` (build.py all + sheet.py), `python build.py subs ALL` for SRT + transcripts. Output tp/final/course/lessons/Lesson_X_Y_*.mp4. Delete $TEMP/course_bundle after changing Lesson.tsx. Render ≈ realtime.
+- Bonus_Design_Templates (PNG guide layers for Canva) made with course/kit/mk_templates.py. Still waiting on authors: co-author data, recording format/hosts, refund/update policy, beta group, platform + launch date. Canva templates not made (needs Canva account).
+- M9 facts (checked 2026-11-24): TikTok Creator Rewards = 8 countries (US UK DE JP KR FR MX BR; not KZ), 10K followers + 100K views/30 d, 18+, Personal acct, videos >1 min, 1,000 FYF views, 1080p; "slide videos" and "disturbing" never paid; war graphic footage may be 18+/off FYF; realistic AI must be labeled. Instagram: gifts 500 followers ($0.01/star, $25 payout), subscriptions 10K, Reels bonus invite-only 5M views/3 mo US+KR; originality rule 30 Apr 2026 (border/watermark/subtitles/credit don't count). Our Shorts are ~33 s, so they'd earn nothing from TikTok rewards. TikTok support pages don't load here; use creator-academy and tiktok.com/safety pages. Perplexity and Firecrawl keys returned 401 on 2026-11-24; WebSearch + Playwright worked.
+- Checked facts: ElevenLabs free plan has no commercial licence (from Starter); YouTube feature access: phone verify unlocks >15 min + custom thumbnails; banner 2048x1152 min, safe 1235x338.
+
+Related: [[ai-video-course-guides-feedback]], [[herodotus-history-channel]]

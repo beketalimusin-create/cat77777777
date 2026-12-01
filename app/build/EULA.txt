@@ -1,0 +1,19 @@
+THE SMARTEST CAT AI - END USER LICENCE AGREEMENT
+
+By installing or using The Smartest Cat AI ("the Software") you agree to these terms.
+
+1. Licence. You receive a personal, non-transferable licence to install and use the Software on one computer at a time, under the licence key you purchased. You may not resell, sublicense or redistribute the Software.
+
+2. Your accounts and costs. The Software uses your own OpenRouter account and API key. You pay OpenRouter directly for all model usage. The Software shows cost estimates and budget limits, but you are responsible for your OpenRouter spending.
+
+3. Your content. You are solely responsible for the videos, scripts and other content you create with the Software and for how you publish them. AI models can make mistakes: always check facts, quotes and sources before publishing. You must follow the rules of the platforms where you publish (for example YouTube's policies on originality and on disclosing realistic altered or synthetic content).
+
+4. Third-party material. Images are fetched from public archives and licensed libraries together with their licence information, and music included with the Software is licensed under Creative Commons Attribution 4.0 (credits are written to each project's upload.txt). You are responsible for keeping the required credits and for checking that each item may be used for your purpose.
+
+5. Privacy. Your API keys are stored encrypted on your computer. The Software sends your prompts and project content only to OpenRouter and to the image archives it searches, and sends your licence key and an anonymous machine identifier to the licence server. No other data is collected.
+
+6. No warranty. The Software is provided "as is", without warranty of any kind. To the maximum extent permitted by law, the authors are not liable for any damages, costs or losses arising from its use, including model costs, platform penalties or claims about published content.
+
+7. Third-party software. The Software includes open-source components and Remotion (remotion.dev), used under their respective licences.
+
+8. Termination. This licence ends automatically if you break these terms. Refunds follow the policy stated on the store page where you bought the Software.

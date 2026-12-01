@@ -1,0 +1,22 @@
+# SDD ledger — plan: C:\AgentStudio\app\docs\superpowers\plans\2026-12-01-licence-key-app.md
+
+Setup: Ruling: no git in this project — no worktree, no commits, the sdd-workspace/task-start/task-done scripts (git-based) are not used; this file is the ledger and each task is closed by running its tests here — cost if wrong: no per-task diff range for review; the final review reads the files directly.
+Pre-flight: Task 2 consumes makeKey/parseKey/verifyUserToken/resetAllowed from Task 1 (same names and signatures in both blocks) — consistent. Task 4 texts refer to the section name "Your licence key" set in Task 3 — consistent.
+Task 1: Ruling: test command is `node --test license-server/lib.test.mjs` — `node --test license-server/` treats the folder as one module on Windows/Node 24 — cost if wrong: none, same tests.
+Task 1: Ruling: added license-server/package.json {"type":"module"} so Node loads lib.js as ESM — wrangler ignores it — cost if wrong: none.
+Task 1: complete (tests: node --test license-server/lib.test.mjs → 3/3 pass)
+Task 2: Ruling: keyPage state "key"/"reset_done" also carries exp (the reset form posts to /whop/experiences/<exp>/reset; a relative action would drop the exp segment) and the download link is absolute with target=_blank (a download inside the Whop iframe can be blocked) — both pinned by tests — cost if wrong: none.
+Task 2: Ruling: KEY_SECRET backed up in C:\AgentStudio\secrets\KEY_SECRET.txt (outside the server folder, README beside it) — a lost secret would invalidate every issued key — cost if wrong: the file must not be shared.
+Task 2: complete (tests: node --test license-server/lib.test.mjs → 4/4 pass; deploy OK; page without token 401, reset without token 401, mem_test_not_real → unknown_key, CAT- bad signature → unknown_key, CAT- good signature of a missing membership → unknown_key via Whop, /download 302)
+Task 3: Ruling: app name set to "Your licence key" (Whop shows the app name as the section name); dashboard path cleared (the worker serves no dashboard view); no icon uploaded (the built-in browser cannot upload files) — cost if wrong: a generic "YK" tile instead of the cat icon, Бекет can upload one later.
+Task 3: complete (installed into smartcatalgo auto flow as exp_kkpqfDn5UR5rA8; inside Whop the page rendered "No active purchase found" for the owner = token verified + membership lookup live; product "The Smartest Cat!" lists the app; not published)
+Task 4: Ruling: copy changes have no unit test (UI text); verified by the i18n check (0 missing) and by grep (no "Whop orders" left) — cost if wrong: none.
+Task 4: Ruling: the release stays 1.0.0 and replaces the 1.0.0 files in the bucket (no buyer has installed 1.0.0 yet) — cost if wrong: none before the first sale.
+Task 4: complete (tests: npm run typecheck → 0 errors; npm test → 31/31; i18n 0 missing; build:win OK; /download size 259301688 = dist)
+Final review: self-review (no reviewer subagent: Бекет has not asked for subagents) — checked the membership list shape against Whop's OpenAPI (data[] of Membership with user_id, product_id, metadata) and the statuses encoding (repeat the parameter); tests 4/4.
+Final: Ruling: VALID statuses stay active/trialing/completed as in Whop's SaaS guide, although the list filter enum also has one_time — cost if wrong: a one-time buyer would see "No active purchase found"; the live test purchase (Task 5) will show it.
+Final: minor (deferred): Reset activation has no rate limit, so a buyer could move the key between PCs repeatedly (each old PC keeps working up to the 7-day recheck); Whop's own Software reset behaves the same.
+Task 5: pending — needs Бекет's test purchase.
+Task 5: Live finding: first activation failed — Whop 403 "Company API key is not authorized for the member:manage scope" on the bind PATCH; fixed by adding "Manage members" to the server API key (Бекет entered the 2FA code). /validate now returns step + whop_status + whop_error on every Whop failure.
+Task 5: Live finding: the sidebar "Enter licence key" button only opened Settings (already open, licence section scrolled away) — now scrolls to and focuses the licence field. Released as 1.0.1 (bucket latest.yml = 1.0.1).
+Task 5: live — Бекет activated the app with the CAT- key from the test purchase ("Нажал, работает"); a second machine id now gets bound_to_another_machine (checked with curl). Not yet checked live: Reset activation, refund → inactive, 1.0.0 → 1.0.1 auto-update.

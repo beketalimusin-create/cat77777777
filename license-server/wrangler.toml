@@ -1,0 +1,11 @@
+name = "smartest-cat-license"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# installers and auto-update files (worker.js: /updates/<file>, /download)
+[[r2_buckets]]
+binding = "RELEASES"
+bucket_name = "smartest-cat-releases"
+
+[vars]
+WHOP_APP_ID = "app_O0jVfizuIWsPBy"

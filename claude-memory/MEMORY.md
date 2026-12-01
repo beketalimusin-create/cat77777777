@@ -1,0 +1,27 @@
+- [Announce skills before tasks](announce-skills-before-tasks.md) — name the skills up front on every task, use only for their purpose
+- [Herodotus History channel](herodotus-history-channel.md) — Бекет, Russian, no em dash; videos 8-11 done, 11 = Super Pershing
+- [Herodotus edit style](herodotus-edit-style.md) — per-phrase hard cuts, no whoosh, quieter music (30% down), 1.0x natural speed, Usman K voice
+- [Voice delivery](herodotus-voice-delivery.md) — no whispers, expressive not overacted, lively not robotic
+- [Time in Astana](time-in-astana.md) — always give times in Astana time (UTC+5), lead with it
+- [No burned-in subtitles in long videos](herodotus-no-burned-subtitles.md) — auto-dubbing; captions layer off
+- [lemo-opuscar plugin](lemo-opuscar.md) — installed 2026-11-09, use its documentary styles for Herodotus scenes; channel rules win
+- [Title safe words](herodotus-title-safe-words.md) — no cyanide/suicide/poison in titles, thumbs, tags, first lines
+- [Visual quality: no cartoon drawings](herodotus-visual-quality.md) — no cartoons, no text on plain bg; footage + overlays, staff maps, photo cards
+- [Thumbnail style](herodotus-thumbnail-style.md) — minimal text (1-2 words), one big face or object, real document, gold ribbon only if needed
+- [Channel performance 2026-11-12](herodotus-channel-performance.md) — old footage "vs" shorts = 1.7M/702K hits; new narrated shorts 300-3K; Patton 15K only long hit
+- [Remotion bundles fill disk C](remotion-bundle-disk.md) — each bundle copies 4.4 GB public/ to TEMP; use public_s47 slim dir, delete bundles
+- [TTS: HeyGen via OpenRouter](tts-openrouter-heygen.md) — heygen/heygen-voice-1-turbo, voice bram, key in ~/herodotus/.env (never print it)
+- [Videos 12 and 13 (pm, pd)](herodotus-videos-12-13.md) — Patton vs Monty and How Did Patton Really Die drafts done, wait for voice; footage rules
+- [Sound tools](sound-tools.md) — earshot MCP + tp/tools/openverse.py for SFX; RealSFX not found
+- [Shorts progress](herodotus-shorts-v4-progress.md) — v4 and v8 kept; v5-v7 deleted 2026-11-21; clone new batches from tp/shorts/v8
+- [Maps: approved Cesium+MapLibre stack](herodotus-maps.md) — use it in every video with a map; period borders + who held what
+- [Content plan 19 Nov to 18 Dec 2026](herodotus-content-plan-2026-11.md) — two long videos a week, 19 Shorts, real Studio numbers, YPP 4,000 h deadline before 1 Feb 2027
+- [Video: Japanese diaries about the Marines](herodotus-video-marines-diaries.md) — tp/mar pipeline cloned from pd, sources, thumbnail idea, 429 on Wikimedia
+- [Motion skills installed 2026-11-17](motion-skills-2026-11-17.md) — bang-motion, huashu-art-motion, claude-drawing, vox-director, vox-explainer (30 Nov); what each is for
+- [Footage treatments](herodotus-treatments.md) — weak film/photos go small into real objects; 11 kinds in Treat.tsx, used in Marines video
+- [Idea: Nagumo's Midway report](herodotus-idea-nagumo-midway.md) — proposed long video 2026-11-20, source quotes, demand, NHHC readable only in the built-in browser
+- [Video: Why Patton Ran Out of Fuel](herodotus-video-fuel.md) — tp/fuel done 2026-11-21, 7:40, publish 29 Nov; waiting for edits
+- [Video: Why Was Kimmel Blamed](herodotus-video-kimmel.md) — tp/kim done 2026-11-22, 7:09, slot 2 Dec; waiting for edits
+- [AI video course](ai-video-course.md) — $99 English course, design doc, M1 lesson + guide pipeline in course/guide, verified YPP 2027 facts
+- [Course guides need screenshots](ai-video-course-guides-feedback.md) — real screenshots with captions in every PDF guide, Claude makes modules on its own
+- [The Smartest Cat AI app](agent-studio.md) — ex Agent Studio; 12 painted cat agents (code-painted rig layers), Whop + MS Store; code C:\AgentStudio

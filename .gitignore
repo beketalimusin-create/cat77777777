@@ -1,0 +1,29 @@
+# Secrets never go to git (KEY_SECRET.txt, .env files, keys)
+secrets/
+.env
+.env.*
+*.pem
+*.key
+
+# Installed or generated, rebuilt on any computer
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+*.log
+.wrangler/
+__pycache__/
+# the Remotion browser (283 MB, downloaded again by `npm run release:prepare` / first render) and the video bundle (`npm run video:bundle`)
+app/resources/chrome-headless-shell/
+app/resources/video/
+
+# Old zip backups (git history replaces them)
+backup/
+
+# Scratch: keep only the cat painting code, not the rendered layers and test output
+scratch/*
+!scratch/catrig/
+scratch/catrig/*
+!scratch/catrig/*.py
+!scratch/catrig/*.sh
+!scratch/catrig/office_bg.png

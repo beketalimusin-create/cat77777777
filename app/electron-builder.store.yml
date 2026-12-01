@@ -1,0 +1,14 @@
+# Microsoft Store (MSIX/APPX) build. Copy the three identity values from Partner Center → your app → Product identity.
+extends: electron-builder.yml
+win:
+  target:
+    - target: appx
+      arch: [x64]
+appx:
+  identityName: COPY_FROM_PARTNER_CENTER_Package_Identity_Name
+  publisher: CN=COPY_FROM_PARTNER_CENTER_Package_Identity_Publisher
+  publisherDisplayName: COPY_FROM_PARTNER_CENTER_PublisherDisplayName
+  displayName: The Smartest Cat AI
+  applicationId: SmartestCatAI
+  backgroundColor: '#14171b'
+  languages: [en-US]

@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face { font-family: Playfair; src: url(fonts/playfair.woff2); }
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+body { background: url(paper.png); position: relative; color: #2b1a10; font-family: Playfair, Georgia, serif; }
+.plate { position: absolute; left: 40px; top: 120px; width: 1240px; height: 640px; background-position: 0 30px; background: url(engraving.png); mix-blend-mode: multiply; }
+.frame { position: absolute; left: 70px; top: 120px; width: 1180px; height: 640px; border: 2px solid rgba(60,35,20,.55); outline: 1px solid rgba(60,35,20,.35); outline-offset: 8px; }
+.cap { position: absolute; left: 70px; top: 790px; width: 1180px; text-align: center; font-style: italic; font-size: 30px; letter-spacing: 1px; }
+.cap small { display: block; font-style: normal; font-size: 18px; letter-spacing: 6px; margin-top: 10px; color: #6a4a32; }
+.no { position: absolute; left: 1360px; top: 150px; font-size: 22px; letter-spacing: 10px; color: #8a3b1e; }
+h1 { position: absolute; left: 1356px; top: 190px; margin: 0; font-weight: 700; font-size: 92px; line-height: 1.02; width: 520px; }
+.rule { position: absolute; left: 1360px; top: 420px; width: 120px; height: 3px; background: #8a3b1e; }
+p { position: absolute; left: 1360px; top: 450px; width: 480px; margin: 0; font-size: 32px; line-height: 1.45; }
+.hand { position: absolute; font-family: 'Ink Free', 'Segoe Print', cursive; color: #8a3b1e; font-size: 36px; }
+svg { position: absolute; inset: 0; }
+</style></head>
+<body>
+<div class="frame"></div>
+<div class="plate"></div>
+<svg width="1920" height="1080">
+  <path d="M 950 330 C 1010 270, 1090 230, 1170 220" fill="none" stroke="#8a3b1e" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 948 334 l 4 -22 m -4 22 l 20 -8" fill="none" stroke="#8a3b1e" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="918" cy="346" rx="34" ry="26" fill="none" stroke="#8a3b1e" stroke-width="3" transform="rotate(-8 918 346)"/>
+</svg>
+<div class="hand" style="left:1020px; top:170px; transform: rotate(-3deg)">no glasses up here</div>
+<div class="cap">R.M.S. Titanic at sea, April 1912<small>ENGRAVED AFTER A PHOTOGRAPH</small></div>
+<div class="no">PLATE II</div>
+<h1>The Night Watch</h1>
+<div class="rule"></div>
+<p>Two lookouts sat in the crow's nest with their bare eyes. The binoculars were locked away, and nobody on board had the key.</p>
+</body></html>

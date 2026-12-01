@@ -1,0 +1,160 @@
+// Pure text helpers (no Electron): YouTube limits, quote matching, on-screen labels. Covered by scripts/test-text.mjs.
+// Quote check text: lower case, letters and digits of any alphabet, single spaces.
+export function norm(t: string): string {
+  return t.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}\s]+/gu, '').replace(/\s+/g, ' ').trim()
+}
+
+// YouTube forbids < and > in titles, descriptions and tags.
+export const noAngles = (t: string): string => t.replace(/</g, '‹').replace(/>/g, '›')
+export const YT_DESC_BYTES = 5000
+const bytes = (t: string): number => Buffer.byteLength(t, 'utf8')
+function cutBytes(t: string, max: number): string {
+  if (max <= 0) return ''
+  let out = ''
+  let n = 0
+  for (const ch of t) {
+    n += bytes(ch)
+    if (n > max) break
+    out += ch
+  }
+  return out
+}
+// The description limit is 5000 bytes, not characters: Cyrillic, Hindi or Japanese text uses 2-3 bytes per letter.
+// Required credits stay whole; the source list is shortened first, then the description text, then the chapters.
+export function fitDescription(desc: string, chapters: string, sources: string[], required: string[]): string {
+  const NL = '\n'
+  const build = (d: string, ch: string, src: string[]): string =>
+    [d, ch ? 'Chapters' + NL + ch : '', src.length ? 'Sources' + NL + src.join(NL) : '', ...required].filter(Boolean).map(noAngles).join(NL + NL)
+  let src = [...sources]
+  let d = desc
+  const ch = chapters
+  let out = build(d, ch, src)
+  while (bytes(out) > YT_DESC_BYTES && src.length > 3) out = build(d, ch, (src = src.slice(0, -1)))
+  if (bytes(out) > YT_DESC_BYTES) {
+    const room = YT_DESC_BYTES - bytes(build('', ch, src)) - 4
+    d = room > 40 ? cutBytes(d, room - 4).replace(/\s+\S*$/, '') + '…' : ''
+    out = build(d, ch, src)
+  }
+  if (bytes(out) > YT_DESC_BYTES) out = build(d, ch, (src = []))
+  if (bytes(out) > YT_DESC_BYTES) out = build(d, '', src)
+  if (bytes(out) <= YT_DESC_BYTES) return out
+  // The required credits alone do not fit (a long video with many pictures). First drop the links from the credit
+  // lines (author and licence stay for every picture; links stay in out/upload.txt). Only if that is still too long,
+  // keep whole lines and say how many more there are: a credit is never cut in the middle.
+  const short = required.map((r) => r.split(NL).map((l) => l.replace(/ · \S+$/, '')).join(NL))
+  const lean = short.map(noAngles).join(NL + NL)
+  if (bytes(lean) <= YT_DESC_BYTES) return lean
+  const lines = lean.split(NL)
+  const more = (i: number): string => `+ ${lines.slice(i).filter((x) => x.trim()).length} more`
+  const kept: string[] = []
+  for (let i = 0; i < lines.length; i++) {
+    if (bytes([...kept, lines[i], more(i + 1)].join(NL)) > YT_DESC_BYTES) {
+      kept.push(more(i))
+      break
+    }
+    kept.push(lines[i])
+  }
+  return kept.join(NL)
+}
+
+// On-screen words in the narration language.
+export type Labels = { chapter: string; ai: string; cta: string; sub: string }
+const LABELS: Record<string, Labels> = {
+  English: { chapter: 'CHAPTER', ai: 'AI ILLUSTRATION', cta: 'Full story on YouTube', sub: 'SUBSCRIBE' },
+  Spanish: { chapter: 'CAPÍTULO', ai: 'ILUSTRACIÓN IA', cta: 'Historia completa en YouTube', sub: 'SUSCRÍBETE' },
+  Portuguese: { chapter: 'CAPÍTULO', ai: 'ILUSTRAÇÃO IA', cta: 'História completa no YouTube', sub: 'INSCREVA-SE' },
+  German: { chapter: 'KAPITEL', ai: 'KI-ILLUSTRATION', cta: 'Die ganze Geschichte auf YouTube', sub: 'ABONNIEREN' },
+  French: { chapter: 'CHAPITRE', ai: 'ILLUSTRATION IA', cta: 'L’histoire complète sur YouTube', sub: 'ABONNEZ-VOUS' },
+  Italian: { chapter: 'CAPITOLO', ai: 'ILLUSTRAZIONE IA', cta: 'La storia completa su YouTube', sub: 'ISCRIVITI' },
+  Russian: { chapter: 'ГЛАВА', ai: 'ИИ-ИЛЛЮСТРАЦИЯ', cta: 'Полная история на YouTube', sub: 'ПОДПИШИТЕСЬ' },
+  Turkish: { chapter: 'BÖLÜM', ai: 'YAPAY ZEKA ÇİZİMİ', cta: 'Hikayenin tamamı YouTube’da', sub: 'ABONE OL' },
+  Hindi: { chapter: 'अध्याय', ai: 'AI चित्र', cta: 'पूरी कहानी YouTube पर', sub: 'सब्सक्राइब करें' },
+  Indonesian: { chapter: 'BAB', ai: 'ILUSTRASI AI', cta: 'Kisah lengkap di YouTube', sub: 'SUBSCRIBE' },
+  Japanese: { chapter: 'チャプター', ai: 'AIイラスト', cta: '続きはYouTubeで', sub: 'チャンネル登録' },
+  Korean: { chapter: '챕터', ai: 'AI 일러스트', cta: '전체 이야기는 YouTube에서', sub: '구독하기' },
+}
+export const labelsFor = (lang: string): Labels => LABELS[lang] ?? LABELS.English
+
+// OpenRouter resets the free daily request counter at midnight UTC; the team starts again a few minutes after it.
+export function nextFreeReset(now = Date.now()): number {
+  const d = new Date(now)
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 5)
+}
+
+// Word-by-word captions for Shorts. The voice gives one clip per line, not per word, so each word gets a share of the
+// line's time by its length, plus a small pause after commas and full stops. Words come from Intl.Segmenter, which
+// also splits Japanese (no spaces). Chunks of up to 3 words / 18 letters are shown together, the spoken word lit.
+export interface WordChunk { at: number; end: number; words: { w: string; at: number }[] }
+export function wordChunks(text: string, lang: string, at: number, dur: number): WordChunk[] {
+  const seg = new Intl.Segmenter(lang || 'en', { granularity: 'word' })
+  const words: { w: string; weight: number; stop: boolean }[] = []
+  for (const s of seg.segment(text.replace(/\s+/g, ' ').trim())) {
+    const piece = s.segment
+    if (s.isWordLike) words.push({ w: piece, weight: [...piece].length + 2, stop: false })
+    else if (words.length && piece.trim()) {
+      // Punctuation sticks to the word before it and adds a pause; brackets and quotes opening the next word wait for it.
+      const last = words[words.length - 1]
+      const p = piece.trim()
+      // Quotes and brackets are left out of the big captions: a lone » or ) at the end of a word looks broken.
+      const kept = p.replace(/[«»“”„"'()[\]¿¡]/g, '')
+      if (!kept) continue
+      last.w += kept
+      if (/[.!?…。！？]/.test(p)) { last.weight += 6; last.stop = true } else if (/[,;:—–、，]/.test(p)) { last.weight += 3; last.stop = true }
+    }
+  }
+  if (!words.length || dur <= 0) return []
+  const total = words.reduce((n, x) => n + x.weight, 0)
+  const chunks: WordChunk[] = []
+  let t = at
+  let cur: WordChunk | null = null
+  let letters = 0
+  for (const x of words) {
+    const d = (dur * x.weight) / total
+    if (!cur || cur.words.length >= 3 || letters + [...x.w].length > 18) {
+      if (cur) chunks.push(cur)
+      cur = { at: t, end: t, words: [] }
+      letters = 0
+    }
+    cur.words.push({ w: x.w, at: t })
+    letters += [...x.w].length
+    t += d
+    cur.end = t
+    if (x.stop) {
+      chunks.push(cur)
+      cur = null
+    }
+  }
+  if (cur) chunks.push(cur)
+  return chunks.map((c) => ({ ...c, at: Math.round(c.at * 100) / 100, end: Math.round(c.end * 100) / 100, words: c.words.map((w) => ({ w: w.w, at: Math.round(w.at * 100) / 100 })) }))
+}
+
+// Caption for TikTok / Instagram: the Short's title, then up to five hashtags from the video's tags.
+export function socialCaption(title: string, tags: string[]): string {
+  const hash = [...new Set(tags.map((t) => '#' + t.replace(/[^\p{L}\p{N}]+/gu, '')).filter((t) => t.length > 2))].slice(0, 5)
+  return [title.trim(), hash.join(' ')].filter(Boolean).join('\n\n')
+}
+
+// Command line for scripts and AI agents: SmartestCatAI.exe --make "topic" [--make "another"] [--minutes 6]
+// [--language Russian] [--shorts 2] [--budget 3]. The topics go to the queue (autopilot) of the running app.
+export const CLI_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'German', 'French', 'Italian', 'Russian', 'Turkish', 'Hindi', 'Indonesian', 'Japanese', 'Korean']
+export function parseCli(argv: string[]): { topics: string[]; defaults: { minutes?: number; language?: string; shorts?: number; budget?: number; makeShort?: boolean } } | null {
+  const topics: string[] = []
+  const d: { minutes?: number; language?: string; shorts?: number; budget?: number; makeShort?: boolean } = {}
+  for (let i = 0; i < argv.length; i++) {
+    const [flag, inline] = argv[i].startsWith('--') && argv[i].includes('=') ? [argv[i].slice(0, argv[i].indexOf('=')), argv[i].slice(argv[i].indexOf('=') + 1)] : [argv[i], undefined]
+    const val = (): string => (inline !== undefined ? inline : String(argv[++i] ?? ''))
+    if (flag === '--make') topics.push(val())
+    else if (flag === '--minutes') d.minutes = Number(val()) || undefined
+    else if (flag === '--shorts') {
+      const n = Number(val())
+      if (n === 0) d.makeShort = false
+      else if (n > 0) { d.shorts = n; d.makeShort = true }
+    } else if (flag === '--budget') d.budget = Number(val()) || undefined
+    else if (flag === '--language') {
+      const v = val().toLowerCase()
+      d.language = CLI_LANGUAGES.find((l) => l.toLowerCase() === v)
+    }
+  }
+  const clean = topics.map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 8)
+  return clean.length ? { topics: clean, defaults: d } : null
+}
