@@ -16,7 +16,7 @@
 <script>if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!/motion=1/.test(location.search))document.documentElement.classList.add('rm')</script>
 <link rel="icon" href="/assets/icon.png">
 <link rel="preload" href="/vendor/fonts/DelaGothicOne-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/assets/office.webp" as="image">
+<link rel="preload" href="/assets/sample-poster.jpg" as="image">
 <link rel="stylesheet" href="/vendor/fonts.css">
 <link rel="stylesheet" href="/site.css">
 </head>
@@ -32,32 +32,64 @@
 
 <main id="main">
 
-<!-- First viewport: the office wakes up and the topic card arrives at the first desk -->
+<!-- First screen: the promise, the proof (a real video the app made from one line), the price -->
 <section class="hero" id="top">
-  <div class="hero-sky" aria-hidden="true"><img src="/assets/office.webp" alt="" width="1600" height="900"></div>
+  <div class="hero-sky" aria-hidden="true"><img src="/assets/office-s.webp" alt="" width="800" height="450"></div>
   <div class="hero-copy">
     <h1 class="h1" data-split>{{h1}}</h1>
     <p class="lead">{{hero_sub}}</p>
-    <div class="ctas">
-      <a class="btn btn-buy" href="{{buy_url}}" data-buy>{{buy}}</a>
-      <a class="btn btn-ghost" href="{{trial_url}}" data-trial data-copied="{{try_copied}}">{{try}}</a>
-    </div>
   </div>
-  <div class="hero-room" aria-hidden="true">
+  <div class="hero-proof">
     <div class="topic-card" data-topic>
       <small>{{topic_label}}</small>
       <b>{{topic}}</b>
     </div>
-    <div class="row row-hero">
-      <div class="seat" data-cat="researcher"></div>
-      <div class="seat" data-cat="writer"></div>
-      <div class="seat" data-cat="producer"></div>
-      <div class="seat" data-cat="factchecker"></div>
+    <figure class="sample">
+      <div class="sample-frame">
+        <video src="/assets/sample.mp4" poster="/assets/sample-poster.jpg" muted loop playsinline preload="metadata" data-lazyvideo data-sample></video>
+        <button class="sound" type="button" data-sound data-on="{{sound_on}}" data-off="{{sound_off}}"><i aria-hidden="true"></i><span>{{sound_on}}</span></button>
+      </div>
+      <figcaption>{{sample_cap}}</figcaption>
+    </figure>
+    <div class="seat hero-cat" data-cat="producer" aria-hidden="true"></div>
+  </div>
+  <div class="hero-act">
+    <div class="ctas">
+      <a class="btn btn-buy" href="{{buy_url}}" data-buy>{{buy}}</a>
+      <a class="btn btn-ghost" href="#trial">{{try}}</a>
     </div>
+    <p class="note">{{hero_note}}</p>
   </div>
 </section>
 
-<!-- The conveyor: the topic card moves desk to desk, each cat adds its real result -->
+<!-- What one topic turns into -->
+<section class="out" aria-labelledby="out-h">
+  <div class="out-copy">
+    <h2 class="h2" id="out-h">{{out_h}}</h2>
+    <p class="sub">{{out_sub}}</p>
+    <ul class="out-list">
+      <li>{{out_long}}</li>
+      <li>{{out_short}}</li>
+      <li>{{out_thumbs}}</li>
+      <li>{{out_files}}</li>
+      <li>{{out_upload}}</li>
+    </ul>
+  </div>
+  <div class="out-desk" aria-hidden="true">
+    <div class="phone">
+      <video src="/assets/short.mp4" poster="/assets/short-poster.jpg" muted loop playsinline preload="none" data-lazyvideo></video>
+    </div>
+    <figure class="yt">
+      <img src="/assets/f-tablet.webp" alt="" width="1200" height="675" loading="lazy">
+      <span class="dur">4:10</span>
+    </figure>
+    <img class="out-thumb" src="/assets/thumb-A.webp" alt="" width="640" height="360" loading="lazy">
+    <span class="file">captions.srt</span>
+    <span class="file file-2">upload.txt</span>
+  </div>
+</section>
+
+<!-- The conveyor: who makes it. The topic card moves desk to desk, each cat adds its real result -->
 <section class="conveyor" id="conveyor" aria-labelledby="conv-h">
   <div class="conv-intro">
     <h2 class="h2" id="conv-h">{{conv_h}}</h2>
@@ -163,37 +195,50 @@
   </div>
 </section>
 
-<!-- What one topic turns into -->
-<section class="out" aria-labelledby="out-h">
-  <div class="out-copy">
-    <h2 class="h2" id="out-h">{{out_h}}</h2>
-    <p class="sub">{{out_sub}}</p>
-    <ul class="out-list">
-      <li>{{out_long}}</li>
-      <li>{{out_short}}</li>
-      <li>{{out_thumbs}}</li>
-      <li>{{out_files}}</li>
-      <li>{{out_upload}}</li>
-    </ul>
-  </div>
-  <div class="out-desk">
-    <div class="phone">
-      <video src="/assets/short.mp4" poster="/assets/short-poster.jpg" muted loop playsinline preload="none" data-lazyvideo></video>
-    </div>
-    <figure class="yt">
-      <img src="/assets/f-tablet.webp" alt="" width="1200" height="675" loading="lazy">
-      <span class="dur">4:10</span>
-    </figure>
-    <img class="out-thumb" src="/assets/thumb-A.webp" alt="" width="640" height="360" loading="lazy">
-    <span class="file">captions.srt</span>
-    <span class="file file-2">upload.txt</span>
+<!-- Why YouTube pays for this kind of video, honestly -->
+<section class="why" aria-labelledby="yt-h">
+  <div class="memo">
+    <h2 id="yt-h">{{yt_h}}</h2>
+    <p>{{yt_p1}}</p>
+    <p>{{yt_p2}}</p>
+    <h3>{{yt_req}}</h3>
+    <dl>
+      <dt>{{yt_now}}</dt><dd>{{yt_now_v}}</dd>
+      <dt>{{yt_2027}}</dt><dd>{{yt_2027_v}}</dd>
+    </dl>
+    <p class="memo-small">{{yt_p3}}</p>
   </div>
 </section>
 
-<!-- Money, honestly -->
-<section class="money" aria-labelledby="money-h">
+<!-- Price: what the same work costs other ways -->
+<section class="price" aria-labelledby="price-h">
+  <div class="price-head">
+    <h2 class="h2" id="price-h">{{price_h}}</h2>
+    <p class="sub">{{price_sub}}</p>
+  </div>
+  <div class="cmp">
+    <div class="cmp-row">
+      <h3>{{cmp_editor}}</h3>
+      <b>{{cmp_editor_v}}</b>
+      <p>{{cmp_editor_n}}</p>
+      <small>{{cmp_editor_src}}</small>
+    </div>
+    <div class="cmp-row">
+      <h3>{{cmp_sub}}</h3>
+      <b>{{cmp_sub_v}}</b>
+      <p>{{cmp_sub_n}}</p>
+      <small>{{cmp_sub_src}}</small>
+    </div>
+    <div class="cmp-row cmp-us">
+      <h3>{{cmp_us}}</h3>
+      <b>{{cmp_us_v}}</b>
+      <p>{{cmp_us_n}}</p>
+      <a class="btn btn-buy" href="{{buy_url}}" data-buy>{{buy}}</a>
+    </div>
+  </div>
+
   <div class="money-calc">
-    <h2 class="h2" id="money-h">{{money_h}}</h2>
+    <h3 class="h3" id="money-h">{{money_h}}</h3>
     <p class="sub">{{money_sub}}</p>
     <label class="slider">
       <span>{{money_label}}: <output data-n>30</output></span>
@@ -203,21 +248,21 @@
       <div><dt>{{money_cheap}}</dt><dd><b data-cheap>$15</b><small>{{money_cheap_note}}</small></dd></div>
       <div><dt>{{money_free}}</dt><dd><b>$0</b><small>{{money_free_note}}</small></dd></div>
     </dl>
-    <p class="app-price">{{money_app}}</p>
   </div>
-  <aside class="memo" aria-labelledby="yt-h">
-    <h3 id="yt-h">{{yt_h}}</h3>
-    <p>{{yt_p1}}</p>
-    <dl>
-      <dt>{{yt_now}}</dt><dd>{{yt_now_v}}</dd>
-      <dt>{{yt_2027}}</dt><dd>{{yt_2027_v}}</dd>
-    </dl>
-    <p>{{yt_p2}}</p>
-    <p class="memo-small">{{yt_p3}}</p>
-  </aside>
 </section>
 
-<!-- How to start -->
+<!-- Try first -->
+<section class="trial" id="trial" aria-labelledby="trial-h">
+  <div class="seat trial-cat" data-cat="inspector" aria-hidden="true"></div>
+  <div class="trial-copy">
+    <h2 class="h2" id="trial-h">{{trial_h}}</h2>
+    <p>{{trial_p}}</p>
+    <a class="btn btn-ghost btn-lg" href="{{trial_url}}" data-trial data-copied="{{try_copied}}">{{try_dl}}</a>
+    <p class="trial-phone">{{trial_phone}}</p>
+  </div>
+</section>
+
+<!-- How to buy -->
 <section class="start" aria-labelledby="start-h">
   <h2 class="h2" id="start-h">{{start_h}}</h2>
   <ol class="steps">
@@ -225,10 +270,6 @@
     <li><h3>{{s2_t}}</h3><p>{{s2_p}}</p></li>
     <li><h3>{{s3_t}}</h3><p>{{s3_p}}</p></li>
   </ol>
-  <div class="trial">
-    <p>{{trial_p}}</p>
-    <a class="btn btn-ghost" href="{{trial_url}}" data-trial data-copied="{{try_copied}}">{{try}}</a>
-  </div>
 </section>
 
 <section class="faq" aria-labelledby="faq-h">
@@ -240,6 +281,7 @@
     <details><summary>{{q4}}</summary><p>{{a4}}</p></details>
     <details><summary>{{q5}}</summary><p>{{a5}}</p></details>
     <details><summary>{{q6}}</summary><p>{{a6}}</p></details>
+    <details><summary>{{q7}}</summary><p>{{a7}}</p></details>
   </div>
 </section>
 
@@ -249,14 +291,21 @@
     <div class="seat" data-cat="storyboarder"></div>
     <div class="seat" data-cat="sound"></div>
     <div class="seat" data-cat="editor"></div>
-    <div class="seat" data-cat="inspector"></div>
+    <div class="seat" data-cat="narrator"></div>
   </div>
   <h2 class="h2 end-h">{{end_h}}</h2>
-  <a class="btn btn-buy btn-lg" href="{{buy_url}}" data-buy>{{buy}}</a>
+  <a class="btn btn-buy btn-lg" href="{{buy_url}}" data-buy data-endbuy>{{buy}}</a>
+  <p class="note">{{end_note}}</p>
 </section>
 
 </main>
 <footer class="foot"><p>{{foot}}</p></footer>
+
+<!-- phone: the buy button stays at hand once the first screen is gone -->
+<div class="buybar" data-buybar>
+  <span>{{bar_price}}</span>
+  <a class="btn btn-buy btn-sm" href="{{buy_url}}" data-buy>{{buy_short}}</a>
+</div>
 <div class="toast" role="status" aria-live="polite"></div>
 
 <script src="/vendor/gsap.min.js" defer></script>

@@ -30,8 +30,8 @@
     later.unobserve(e.target)
     $$('.seat', e.target).forEach(buildCat)
   }), { rootMargin: '800px 0px' })
-  $$('.hero .seat').forEach(buildCat)
-  $$('.conveyor, .end').forEach((sec) => later.observe(sec))
+  $$('.hero .seat').forEach((s) => { if (s.offsetParent) buildCat(s) }) // the hero cat sits beside the video on wide screens only
+  $$('.conveyor, .trial, .end').forEach((sec) => later.observe(sec))
 
   // eyes follow the finger or the cursor
   let lookRaf = 0
@@ -66,6 +66,26 @@
     say(a.dataset.copied)
   }))
 
+  // the sample video: muted until asked, then it starts over with the narrator's voice
+  const sample = $('[data-sample]')
+  const soundBtn = $('[data-sound]')
+  soundBtn.addEventListener('click', () => {
+    const on = sample.muted
+    sample.muted = !on
+    if (on) { sample.currentTime = 0; sample.play().catch(() => {}) }
+    soundBtn.classList.toggle('on', on)
+    $('span', soundBtn).textContent = on ? soundBtn.dataset.off : soundBtn.dataset.on
+  })
+
+  // phone: a buy bar at the bottom whenever no buy button is on screen
+  const bar = $('[data-buybar]')
+  const seen = new Set()
+  const watch = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)))
+    bar.classList.toggle('show', seen.size === 0)
+  })
+  $$('.hero .ctas, .cmp-us .btn, [data-endbuy], .trial-copy .btn').forEach((el) => watch.observe(el))
+
   // money: videos a month at about $0.50 each (the Uruk video cost $0.49)
   const range = $('[data-range]')
   const paint = () => {
@@ -77,11 +97,11 @@
   range.addEventListener('input', paint)
   paint()
 
-  // the Short plays only while it is on screen
-  const vid = $('[data-lazyvideo]')
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting) { vid.preload = 'auto'; vid.play().catch(() => {}) } else vid.pause()
-  }, { threshold: 0.35 }).observe(vid)
+  // videos play only while they are on screen
+  const vids = new IntersectionObserver((es) => es.forEach(({ target: v, isIntersecting }) => {
+    if (isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}) } else v.pause()
+  }), { threshold: 0.35 })
+  $$('[data-lazyvideo]').forEach((v) => vids.observe(v))
 
   // waveform for Bram
   const wave = $('.wave')
@@ -113,23 +133,20 @@
     if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -70 }) }
   }))
 
-  // first screen: the headline rises word by word, then the lamps come on one desk at a time
+  // first screen: the headline rises word by word, the topic card lands on the video it became
   const h1 = $('[data-split]')
   h1.innerHTML = h1.textContent.trim().split(/\s+/).map((w) => `<span class="w"><span>${w}</span></span>`).join(' ')
-  const heroSeats = $$('.hero .seat')
-  heroSeats.forEach((s) => s.classList.add('off'))
   const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
   intro
     .from('.hero-sky img', { scale: 1.12, opacity: 0, duration: 2.4, ease: 'power2.out' }, 0)
-    .from('.h1 .w > span', { yPercent: 105, duration: 1.1, stagger: 0.08 }, 0.15)
-    .from('.lead', { y: 18, opacity: 0, duration: 0.9 }, 0.55)
-    .from('.hero .ctas .btn', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.7)
-    .from('.hero-room .seat', { y: 40, opacity: 0, duration: 1, stagger: 0.09 }, 0.35)
-  heroSeats.forEach((s, i) => intro.add(() => s.classList.remove('off'), 1.05 + i * 0.32))
-  intro.fromTo('[data-topic]', { xPercent: -140, rotate: -16, opacity: 0 }, { xPercent: 0, rotate: -3, opacity: 1, duration: 1.4, ease: 'back.out(1.4)' }, 1.5)
+    .from('.h1 .w > span', { yPercent: 105, duration: 1, stagger: 0.06 }, 0.1)
+    .from('.lead', { y: 18, opacity: 0, duration: 0.9 }, 0.45)
+    .from('.sample', { y: 50, scale: 0.94, opacity: 0, duration: 1.2 }, 0.5)
+    .fromTo('[data-topic]', { xPercent: -130, rotate: -16, opacity: 0 }, { xPercent: 0, rotate: -3, opacity: 1, duration: 1.2, ease: 'back.out(1.4)' }, 0.9)
+    .from('.hero .ctas .btn, .hero-act .note', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.65)
+    .from('.hero-cat', { y: 60, opacity: 0, duration: 1 }, 1.2)
   // the room drifts as you leave it
   gsap.to('.hero-sky img', { yPercent: 12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
-  gsap.to('[data-topic]', { y: 120, rotate: 6, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'center top', end: 'bottom top', scrub: true } })
 
   // ---------- the conveyor ----------
   const stations = $$('.station')
