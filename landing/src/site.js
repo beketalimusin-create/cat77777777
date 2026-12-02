@@ -1,0 +1,220 @@
+// The Smartest Cat AI landing: painted cats, the office waking up, the scroll-driven conveyor.
+(() => {
+  const RM = document.documentElement.classList.contains('rm')
+  const $ = (s, el = document) => el.querySelector(s)
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)]
+  const NAMES = { producer: 'Майя', researcher: 'Тео', writer: 'Лена', factchecker: 'Омар', storyboarder: 'Айви', archivist: 'Сэм',
+    artist: 'Кай', narrator: 'Брэм', sound: 'Ниа', editor: 'Руи', inspector: 'Ада', packager: 'Лео' }
+
+  // ---------- painted cats: same layers and pivots as the app (CatRig.tsx) ----------
+  const LAYERS = /*CATS*/{} // which painted layers each cat has: filled in from assets/cats/cats.json by build.mjs
+  let seed = 0
+  function buildCat(seat) {
+    const id = seat.dataset.cat
+    const has = new Set(LAYERS[id] || [])
+    const src = (n) => `/assets/cats/${id}/${n}.webp`
+    const img = (n, cls = '') => (has.has(n) ? `<img class="rl ${cls}" src="${src(n)}" alt="" draggable="false" decoding="async">` : '')
+    const mask = `-webkit-mask-image:url(${src('eyemask')});mask-image:url(${src('eyemask')})`
+    seat.innerHTML = `<div class="rig rig-idle" style="--d:${-((seed++ * 0.73) % 7)}s"><div class="rig-in">
+      ${img('back')}${img('glow', 'r-glow')}${img('tail', 'r-tail')}
+      <div class="rl r-body">${img('body')}${img('neck')}</div>
+      <div class="rl r-head">${img('earL', 'r-earL')}${img('earR', 'r-earR')}${img('head')}${img('socket')}
+        <div class="rl r-eyes" style="${mask}">${img('iris', 'r-iris r-look')}</div>${img('lids', 'r-lids')}${img('acc')}</div>
+      ${img('desk')}${img('pawL', 'r-pawL')}${img('pawR', 'r-pawR')}${img('steam', 'r-steam')}
+    </div></div><span class="plate">${NAMES[id] || ''}</span>`
+  }
+  // cats outside the first screen are built when they come near, so the first screen loads light
+  // (a whole section at a time: a seat inside the conveyor's clipped strip never counts as visible on its own)
+  const later = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return
+    later.unobserve(e.target)
+    $$('.seat', e.target).forEach(buildCat)
+  }), { rootMargin: '800px 0px' })
+  $$('.hero .seat').forEach(buildCat)
+  $$('.conveyor, .end').forEach((sec) => later.observe(sec))
+
+  // eyes follow the finger or the cursor
+  let lookRaf = 0
+  const look = (x, y) => {
+    cancelAnimationFrame(lookRaf)
+    lookRaf = requestAnimationFrame(() => {
+      $$('.r-look').forEach((iris) => {
+        const r = iris.closest('.rig').getBoundingClientRect()
+        if (r.bottom < 0 || r.top > innerHeight) return
+        const dx = Math.max(-1, Math.min(1, (x - (r.left + r.width * 0.44)) / (innerWidth * 0.5)))
+        const dy = Math.max(-1, Math.min(1, (y - (r.top + r.height * 0.3)) / (innerHeight * 0.5)))
+        iris.style.transform = `translate(${(dx * 1.3).toFixed(2)}%, ${(dy * 0.9).toFixed(2)}%)`
+      })
+    })
+  }
+  addEventListener('pointermove', (e) => look(e.clientX, e.clientY), { passive: true })
+  addEventListener('touchstart', (e) => look(e.touches[0].clientX, e.touches[0].clientY), { passive: true })
+
+  // ---------- buttons ----------
+  const toast = $('.toast')
+  const say = (t) => {
+    toast.textContent = t
+    toast.classList.add('show')
+    clearTimeout(say.t)
+    say.t = setTimeout(() => toast.classList.remove('show'), 3600)
+  }
+  const onWindows = /Windows NT/.test(navigator.userAgent)
+  $$('[data-trial]').forEach((a) => a.addEventListener('click', async (e) => {
+    if (onWindows) return // a Windows PC downloads the installer at once
+    e.preventDefault() // a phone or a Mac cannot run it: hand over the link instead
+    try { await navigator.clipboard.writeText(a.href) } catch { /* old browsers: the toast still says what to do */ }
+    say(a.dataset.copied)
+  }))
+
+  // money: videos a month at about $0.50 each (the Uruk video cost $0.49)
+  const range = $('[data-range]')
+  const paint = () => {
+    const n = +range.value
+    $('[data-n]').textContent = n
+    $('[data-cheap]').textContent = '$' + Math.round(n * 0.5)
+    range.style.setProperty('--p', ((n - range.min) / (range.max - range.min)) * 100 + '%')
+  }
+  range.addEventListener('input', paint)
+  paint()
+
+  // the Short plays only while it is on screen
+  const vid = $('[data-lazyvideo]')
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) { vid.preload = 'auto'; vid.play().catch(() => {}) } else vid.pause()
+  }, { threshold: 0.35 }).observe(vid)
+
+  // waveform for Bram
+  const wave = $('.wave')
+  for (let i = 0; i < 46; i++) wave.appendChild(document.createElement('i'))
+  const bars = $$('i', wave)
+  let waveOn = false
+  const waveTick = (t) => {
+    if (waveOn) bars.forEach((b, i) => {
+      const v = 0.18 + 0.82 * Math.abs(Math.sin(t / 260 + i * 0.55) * Math.sin(t / 610 + i * 0.21))
+      b.style.setProperty('--h', v.toFixed(3))
+    })
+    requestAnimationFrame(waveTick)
+  }
+
+  if (RM || !window.gsap) {
+    bars.forEach((b, i) => b.style.setProperty('--h', (0.25 + 0.7 * Math.abs(Math.sin(i * 0.7))).toFixed(2)))
+    return
+  }
+  requestAnimationFrame(waveTick)
+
+  // ---------- motion ----------
+  gsap.registerPlugin(ScrollTrigger)
+  const lenis = new Lenis({ lerp: 0.11, smoothWheel: true })
+  lenis.on('scroll', ScrollTrigger.update)
+  gsap.ticker.add((t) => lenis.raf(t * 1000))
+  gsap.ticker.lagSmoothing(0)
+  $$('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
+    const t = $(a.getAttribute('href'))
+    if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -70 }) }
+  }))
+
+  // first screen: the headline rises word by word, then the lamps come on one desk at a time
+  const h1 = $('[data-split]')
+  h1.innerHTML = h1.textContent.trim().split(/\s+/).map((w) => `<span class="w"><span>${w}</span></span>`).join(' ')
+  const heroSeats = $$('.hero .seat')
+  heroSeats.forEach((s) => s.classList.add('off'))
+  const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
+  intro
+    .from('.hero-sky img', { scale: 1.12, opacity: 0, duration: 2.4, ease: 'power2.out' }, 0)
+    .from('.h1 .w > span', { yPercent: 105, duration: 1.1, stagger: 0.08 }, 0.15)
+    .from('.lead', { y: 18, opacity: 0, duration: 0.9 }, 0.55)
+    .from('.hero .ctas .btn', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.7)
+    .from('.hero-room .seat', { y: 40, opacity: 0, duration: 1, stagger: 0.09 }, 0.35)
+  heroSeats.forEach((s, i) => intro.add(() => s.classList.remove('off'), 1.05 + i * 0.32))
+  intro.fromTo('[data-topic]', { xPercent: -140, rotate: -16, opacity: 0 }, { xPercent: 0, rotate: -3, opacity: 1, duration: 1.4, ease: 'back.out(1.4)' }, 1.5)
+  // the room drifts as you leave it
+  gsap.to('.hero-sky img', { yPercent: 12, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
+  gsap.to('[data-topic]', { y: 120, rotate: 6, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'center top', end: 'bottom top', scrub: true } })
+
+  // ---------- the conveyor ----------
+  const stations = $$('.station')
+  const seats = $$('.conv-track .seat')
+  const track = $('.conv-track')
+  const beltFill = $('.belt i')
+  const belt = $('.belt')
+  const N = stations.length
+  gsap.set(stations, { autoAlpha: 0 })
+  let active = -1
+  const setActive = (i) => {
+    if (i === active) return
+    active = i
+    seats.forEach((s, k) => {
+      s.classList.toggle('on', k === i)
+      const rig = $('.rig', s)
+      if (rig) rig.className = 'rig ' + (k === i ? 'rig-working' : k < i ? 'rig-done' : 'rig-idle')
+    })
+    waveOn = stations[i] && !!$('.wave', stations[i])
+  }
+  const seatStep = () => seats[0].offsetWidth // layout width: inactive seats are scaled down, which a bounding box would include
+  const conv = gsap.timeline({
+    defaults: { ease: 'power3.out' },
+    scrollTrigger: {
+      trigger: '.conv-pin', pin: true, start: 'top top', end: () => '+=' + N * innerHeight * 0.85, scrub: 0.6, anticipatePin: 1, invalidateOnRefresh: true,
+      onUpdate: (st) => {
+        setActive(Math.min(N - 1, Math.floor(st.progress * N * 0.999)))
+        beltFill.style.width = (st.progress * 100).toFixed(2) + '%'
+        belt.style.setProperty('--belt', (st.progress * N * 120).toFixed(1) + 'px')
+      },
+      onLeaveBack: () => setActive(0),
+    },
+  })
+  stations.forEach((st, i) => {
+    const at = i
+    conv.to(track, { x: () => -seatStep() * i, duration: 0.45, ease: 'power2.inOut' }, at)
+    conv.to(st, { autoAlpha: 1, duration: 0.2 }, at + 0.1)
+    conv.from($$('h3, :scope > p', st), { y: 22, duration: 0.3, stagger: 0.05 }, at + 0.1)
+    const art = st.lastElementChild
+    if (art.matches('.paper-sources')) conv.from([art, ...$$('li', art)], { x: -30, opacity: 0, duration: 0.3, stagger: 0.06 }, at + 0.18)
+    else if (art.matches('.paper-script')) {
+      conv.from(art, { y: 40, opacity: 0, duration: 0.25 }, at + 0.15)
+      conv.fromTo($$('.line', art), { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.18, stagger: 0.09, ease: 'none' }, at + 0.25)
+    } else if (art.matches('.paper-note')) {
+      conv.from(art, { scale: 1.25, rotate: -10, opacity: 0, duration: 0.3, ease: 'back.out(1.6)' }, at + 0.15)
+      conv.from($('.stamp', art), { scale: 2.4, opacity: 0, duration: 0.2, ease: 'power4.in' }, at + 0.42)
+    } else if (art.matches('.paper-fact')) {
+      conv.from(art, { y: 40, opacity: 0, duration: 0.25 }, at + 0.15)
+      conv.fromTo(art, { '--strike': '0%' }, { '--strike': '100%', duration: 0.2, ease: 'none' }, at + 0.32)
+      conv.from([$('p', art), $('.fix', art)], { y: 14, opacity: 0, duration: 0.2, stagger: 0.08 }, at + 0.48)
+    } else if (art.matches('.print')) {
+      conv.from(art, { y: -90, rotate: i % 2 ? -12 : 10, opacity: 0, duration: 0.35, ease: 'back.out(1.2)' }, at + 0.15)
+    } else if (art.matches('.tape')) {
+      conv.from(art, { scaleX: 0.6, opacity: 0, duration: 0.3, transformOrigin: '0 50%' }, at + 0.15)
+    } else if (art.matches('.thumbs')) {
+      const [a, b] = $$('img', art)
+      conv.from(a, { x: 60, rotate: 14, opacity: 0, duration: 0.3 }, at + 0.15)
+      conv.from(b, { x: 120, rotate: 22, opacity: 0, duration: 0.3 }, at + 0.22)
+      conv.from($$('.titles li', art), { y: 12, opacity: 0, duration: 0.2, stagger: 0.06 }, at + 0.36)
+    }
+    if (i < N - 1) conv.to(st, { autoAlpha: 0, y: -16, duration: 0.15, ease: 'power2.in' }, at + 0.85)
+  })
+  conv.to({}, { duration: 0.3 }) // hold on the last station before the page moves on
+
+  // ---------- what comes out: the desk spreads as it arrives ----------
+  const outTl = gsap.timeline({ scrollTrigger: { trigger: '.out-desk', start: 'top 85%', end: 'center 55%', scrub: 0.8 } })
+  outTl.from('.phone', { y: 140, rotate: -8, ease: 'none' }, 0)
+    .from('.yt', { x: 120, rotate: 6, opacity: 0, ease: 'none' }, 0)
+    .from('.out-thumb', { x: 160, rotate: 16, opacity: 0, ease: 'none' }, 0.1)
+    .from('.file', { y: 60, rotate: -14, opacity: 0, ease: 'none', stagger: 0.1 }, 0.2)
+  gsap.from('.out-list li', { x: -20, opacity: 0, duration: 0.7, stagger: 0.08, ease: 'expo.out', scrollTrigger: { trigger: '.out-list', start: 'top 80%' } })
+  gsap.from('.memo', { y: 80, rotate: 6, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.memo', start: 'top 95%', end: 'top 55%', scrub: 0.8 } })
+  gsap.from('.costs > div', { y: 24, opacity: 0, duration: 0.8, stagger: 0.1, ease: 'expo.out', scrollTrigger: { trigger: '.costs', start: 'top 80%' } })
+  gsap.from('.steps li', { y: 30, opacity: 0, duration: 0.9, stagger: 0.12, ease: 'expo.out', scrollTrigger: { trigger: '.steps', start: 'top 78%' } })
+
+  // ---------- the close: the office goes to sleep, one lamp at a time ----------
+  const endSeats = $$('.end .seat')
+  ScrollTrigger.create({
+    trigger: '.end', start: 'top 70%', end: 'bottom bottom',
+    onUpdate: (st) => endSeats.forEach((s, i) => {
+      const rig = $('.rig', s)
+      if (rig) rig.classList.toggle('rig-sleep', st.progress > 0.15 + i * 0.18)
+    }),
+  })
+  gsap.from('.end-h', { y: 30, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: '.end-h', start: 'top 85%' } })
+
+  addEventListener('load', () => ScrollTrigger.refresh())
+})()

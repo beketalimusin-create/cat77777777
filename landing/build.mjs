@@ -1,0 +1,32 @@
+// Builds dist/<lang>/index.html from src/index.html and i18n/strings.json, copies the shared files.
+// Run: node build.mjs   Then publish: npx.cmd wrangler pages deploy dist --project-name smartest-cat
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
+
+const LINKS = {
+  buy_url: 'https://whop.com/smartcatalgo-com/the-smartest-cat',
+  trial_url: 'https://smartest-cat-license.thesmartestcat.workers.dev/download',
+}
+const strings = JSON.parse(readFileSync('i18n/strings.json', 'utf8'))
+const tpl = readFileSync('src/index.html', 'utf8')
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+rmSync('dist', { recursive: true, force: true })
+mkdirSync('dist', { recursive: true })
+for (const f of ['assets', 'vendor', 'site.css']) cpSync('src/' + f, 'dist/' + f, { recursive: true })
+const cats = readFileSync('src/assets/cats/cats.json', 'utf8').trim()
+const js = readFileSync('src/site.js', 'utf8')
+if (!js.includes('/*CATS*/{}')) throw new Error('site.js: cat layer marker missing')
+writeFileSync('dist/site.js', js.replace('/*CATS*/{}', cats))
+
+const langs = Object.keys(strings)
+for (const lang of langs) {
+  const t = { ...LINKS, ...strings[lang] }
+  const missing = new Set()
+  const html = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in t ? esc(t[k]) : (missing.add(k), '')))
+  if (missing.size) throw new Error(`${lang}: missing ${[...missing].join(', ')}`)
+  mkdirSync('dist/' + lang, { recursive: true })
+  writeFileSync(`dist/${lang}/index.html`, html)
+  if (lang === langs[0]) writeFileSync('dist/index.html', html) // the root shows the first language until translations exist
+}
+writeFileSync('dist/_headers', '/assets/*\n  Cache-Control: public, max-age=604800\n/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n')
+console.log('built', langs.join(', '))

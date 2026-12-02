@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{meta_desc}}">
+<meta name="theme-color" content="#0a0d16">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{meta_desc}}">
+<meta property="og:image" content="https://smartest-cat.pages.dev/assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<script>if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!/motion=1/.test(location.search))document.documentElement.classList.add('rm')</script>
+<link rel="icon" href="/assets/icon.png">
+<link rel="preload" href="/vendor/fonts/DelaGothicOne-400-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/office.webp" as="image">
+<link rel="stylesheet" href="/vendor/fonts.css">
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+
+<header class="nav">
+  <a class="brand" href="#top" aria-label="The Smartest Cat AI">
+    <img src="/assets/cats/producer/portrait.webp" alt="" width="36" height="36"><span>The Smartest Cat AI</span>
+  </a>
+  <a class="btn btn-buy btn-sm" href="{{buy_url}}" data-buy>{{buy}}</a>
+</header>
+
+<main id="main">
+
+<!-- First viewport: the office wakes up and the topic card arrives at the first desk -->
+<section class="hero" id="top">
+  <div class="hero-sky" aria-hidden="true"><img src="/assets/office.webp" alt="" width="1600" height="900"></div>
+  <div class="hero-copy">
+    <h1 class="h1" data-split>{{h1}}</h1>
+    <p class="lead">{{hero_sub}}</p>
+    <div class="ctas">
+      <a class="btn btn-buy" href="{{buy_url}}" data-buy>{{buy}}</a>
+      <a class="btn btn-ghost" href="{{trial_url}}" data-trial data-copied="{{try_copied}}">{{try}}</a>
+    </div>
+  </div>
+  <div class="hero-room" aria-hidden="true">
+    <div class="topic-card" data-topic>
+      <small>{{topic_label}}</small>
+      <b>{{topic}}</b>
+    </div>
+    <div class="row row-hero">
+      <div class="seat" data-cat="researcher"></div>
+      <div class="seat" data-cat="writer"></div>
+      <div class="seat" data-cat="producer"></div>
+      <div class="seat" data-cat="factchecker"></div>
+    </div>
+  </div>
+</section>
+
+<!-- The conveyor: the topic card moves desk to desk, each cat adds its real result -->
+<section class="conveyor" id="conveyor" aria-labelledby="conv-h">
+  <div class="conv-intro">
+    <h2 class="h2" id="conv-h">{{conv_h}}</h2>
+    <p class="sub">{{conv_sub}}</p>
+  </div>
+  <div class="conv-pin">
+    <div class="conv-stage">
+      <div class="conv-track-clip" aria-hidden="true">
+      <div class="conv-track">
+        <div class="seat" data-cat="researcher"></div>
+        <div class="seat" data-cat="writer"></div>
+        <div class="seat" data-cat="producer"></div>
+        <div class="seat" data-cat="factchecker"></div>
+        <div class="seat" data-cat="archivist"></div>
+        <div class="seat" data-cat="artist"></div>
+        <div class="seat" data-cat="narrator"></div>
+        <div class="seat" data-cat="packager"></div>
+      </div>
+      </div>
+
+      <ol class="stations">
+        <li class="station">
+          <h3><span>{{role_researcher}}</span></h3>
+          <p>{{st_researcher}}</p>
+          <div class="paper paper-sources">
+            <ul>
+              <li><b>S1</b> The Metropolitan Museum of Art<em>The Origins of Writing</em></li>
+              <li><b>S2</b> Getty<em>Mesopotamia: Civilization Begins</em></li>
+              <li><b>S3</b> JSTOR<em>The archaic texts from Uruk</em></li>
+            </ul>
+            <small>{{src_more}}</small>
+          </div>
+        </li>
+        <li class="station">
+          <h3><span>{{role_writer}}</span></h3>
+          <p>{{st_writer}}</p>
+          <div class="paper paper-script" lang="en">
+            <i>HOOK</i>
+            <span class="line">A scribe presses a reed into soft clay.</span>
+            <span class="line">The year is around thirty-four hundred B.C.</span>
+            <span class="line">The place is Uruk, in what we now call southern Iraq.</span>
+            <span class="line">The mark is simple: a counting sign.</span>
+          </div>
+        </li>
+        <li class="station">
+          <h3><span>{{role_producer}}</span></h3>
+          <p>{{st_producer}}</p>
+          <div class="paper paper-note">
+            <span class="stamp" aria-hidden="true">378 / 900</span>
+            <p>{{note_producer}}</p>
+            <small>{{note_sign}}</small>
+          </div>
+        </li>
+        <li class="station">
+          <h3><span>{{role_factchecker}}</span></h3>
+          <p>{{st_factchecker}}</p>
+          <div class="paper paper-fact">
+            <s lang="en">Clay was everywhere, it hardened into stone-like durability.</s>
+            <p>{{fact_problem}}</p>
+            <span class="fix"><small>{{fact_fix}}</small><span lang="en">Clay was cheap, durable, and easy to impress with signs.</span></span>
+          </div>
+        </li>
+        <li class="station">
+          <h3><span>{{role_archivist}}</span></h3>
+          <p>{{st_archivist}}</p>
+          <figure class="print">
+            <img src="/assets/f-tablet.webp" alt="" width="1200" height="675" loading="lazy">
+            <figcaption>{{credit}}</figcaption>
+          </figure>
+        </li>
+        <li class="station">
+          <h3><span>{{role_artist}}</span></h3>
+          <p>{{st_artist}}</p>
+          <figure class="print print-ai">
+            <img src="/assets/f-city.webp" alt="" width="1200" height="675" loading="lazy">
+          </figure>
+        </li>
+        <li class="station">
+          <h3><span>{{role_narrator}}</span></h3>
+          <p>{{st_narrator}}</p>
+          <div class="tape">
+            <div class="wave" aria-hidden="true"></div>
+            <span lang="en">A scribe presses a reed into soft clay.</span>
+          </div>
+        </li>
+        <li class="station">
+          <h3><span>{{role_packager}}</span></h3>
+          <p>{{st_packager}}</p>
+          <div class="thumbs">
+            <img src="/assets/thumb-A.webp" alt="" width="640" height="360" loading="lazy">
+            <img src="/assets/thumb-B.webp" alt="" width="640" height="360" loading="lazy">
+            <ul class="titles" lang="en">
+              <li>How Uruk Clay Tablets Became Writing</li>
+              <li>Uruk and the First Writing in Clay</li>
+              <li>From Counting Marks to Cuneiform in Uruk</li>
+            </ul>
+          </div>
+        </li>
+      </ol>
+
+      <div class="belt" aria-hidden="true"><i></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- What one topic turns into -->
+<section class="out" aria-labelledby="out-h">
+  <div class="out-copy">
+    <h2 class="h2" id="out-h">{{out_h}}</h2>
+    <p class="sub">{{out_sub}}</p>
+    <ul class="out-list">
+      <li>{{out_long}}</li>
+      <li>{{out_short}}</li>
+      <li>{{out_thumbs}}</li>
+      <li>{{out_files}}</li>
+      <li>{{out_upload}}</li>
+    </ul>
+  </div>
+  <div class="out-desk">
+    <div class="phone">
+      <video src="/assets/short.mp4" poster="/assets/short-poster.jpg" muted loop playsinline preload="none" data-lazyvideo></video>
+    </div>
+    <figure class="yt">
+      <img src="/assets/f-tablet.webp" alt="" width="1200" height="675" loading="lazy">
+      <span class="dur">4:10</span>
+    </figure>
+    <img class="out-thumb" src="/assets/thumb-A.webp" alt="" width="640" height="360" loading="lazy">
+    <span class="file">captions.srt</span>
+    <span class="file file-2">upload.txt</span>
+  </div>
+</section>
+
+<!-- Money, honestly -->
+<section class="money" aria-labelledby="money-h">
+  <div class="money-calc">
+    <h2 class="h2" id="money-h">{{money_h}}</h2>
+    <p class="sub">{{money_sub}}</p>
+    <label class="slider">
+      <span>{{money_label}}: <output data-n>30</output></span>
+      <input type="range" min="4" max="120" step="1" value="30" data-range>
+    </label>
+    <dl class="costs">
+      <div><dt>{{money_cheap}}</dt><dd><b data-cheap>$15</b><small>{{money_cheap_note}}</small></dd></div>
+      <div><dt>{{money_free}}</dt><dd><b>$0</b><small>{{money_free_note}}</small></dd></div>
+    </dl>
+    <p class="app-price">{{money_app}}</p>
+  </div>
+  <aside class="memo" aria-labelledby="yt-h">
+    <h3 id="yt-h">{{yt_h}}</h3>
+    <p>{{yt_p1}}</p>
+    <dl>
+      <dt>{{yt_now}}</dt><dd>{{yt_now_v}}</dd>
+      <dt>{{yt_2027}}</dt><dd>{{yt_2027_v}}</dd>
+    </dl>
+    <p>{{yt_p2}}</p>
+    <p class="memo-small">{{yt_p3}}</p>
+  </aside>
+</section>
+
+<!-- How to start -->
+<section class="start" aria-labelledby="start-h">
+  <h2 class="h2" id="start-h">{{start_h}}</h2>
+  <ol class="steps">
+    <li><h3>{{s1_t}}</h3><p>{{s1_p}}</p></li>
+    <li><h3>{{s2_t}}</h3><p>{{s2_p}}</p></li>
+    <li><h3>{{s3_t}}</h3><p>{{s3_p}}</p></li>
+  </ol>
+  <div class="trial">
+    <p>{{trial_p}}</p>
+    <a class="btn btn-ghost" href="{{trial_url}}" data-trial data-copied="{{try_copied}}">{{try}}</a>
+  </div>
+</section>
+
+<section class="faq" aria-labelledby="faq-h">
+  <h2 class="h2" id="faq-h">{{faq_h}}</h2>
+  <div class="qa">
+    <details><summary>{{q1}}</summary><p>{{a1}}</p></details>
+    <details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+    <details><summary>{{q3}}</summary><p>{{a3}}</p></details>
+    <details><summary>{{q4}}</summary><p>{{a4}}</p></details>
+    <details><summary>{{q5}}</summary><p>{{a5}}</p></details>
+    <details><summary>{{q6}}</summary><p>{{a6}}</p></details>
+  </div>
+</section>
+
+<!-- The close: the office goes to sleep, the button stays lit -->
+<section class="end">
+  <div class="row row-end" aria-hidden="true">
+    <div class="seat" data-cat="storyboarder"></div>
+    <div class="seat" data-cat="sound"></div>
+    <div class="seat" data-cat="editor"></div>
+    <div class="seat" data-cat="inspector"></div>
+  </div>
+  <h2 class="h2 end-h">{{end_h}}</h2>
+  <a class="btn btn-buy btn-lg" href="{{buy_url}}" data-buy>{{buy}}</a>
+</section>
+
+</main>
+<footer class="foot"><p>{{foot}}</p></footer>
+<div class="toast" role="status" aria-live="polite"></div>
+
+<script src="/vendor/gsap.min.js" defer></script>
+<script src="/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/vendor/lenis.min.js" defer></script>
+<script src="/site.js" defer></script>
+</body>
+</html>
