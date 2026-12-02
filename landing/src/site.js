@@ -3,8 +3,32 @@
   const RM = document.documentElement.classList.contains('rm')
   const $ = (s, el = document) => el.querySelector(s)
   const $$ = (s, el = document) => [...el.querySelectorAll(s)]
-  const NAMES = { producer: 'Майя', researcher: 'Тео', writer: 'Лена', factchecker: 'Омар', storyboarder: 'Айви', archivist: 'Сэм',
-    artist: 'Кай', narrator: 'Брэм', sound: 'Ниа', editor: 'Руи', inspector: 'Ада', packager: 'Лео' }
+  const NAMES = JSON.parse(document.body.dataset.names || '{}') // cat names in the page language, from i18n/strings.json
+
+  // ---------- analytics: Google Analytics only when an ID is set in build.mjs ----------
+  const GA = document.querySelector('meta[name=ga]')?.content
+  window.dataLayer = window.dataLayer || []
+  const gtag = function () { window.dataLayer.push(arguments) }
+  if (GA) {
+    const s = document.createElement('script')
+    s.async = true
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA
+    document.head.appendChild(s)
+    gtag('js', new Date())
+    gtag('config', GA)
+  }
+  // visitors from a Google ad buy through a Whop tracking link, so Whop counts Google's sales on their own
+  const q = new URLSearchParams(location.search)
+  const fromGoogle = q.has('gclid') || q.has('gbraid') || q.has('wbraid') || q.get('utm_source') === 'google'
+  try { if (fromGoogle) sessionStorage.setItem('fromGoogle', '1') } catch { /* private mode */ }
+  let googleVisit = fromGoogle
+  try { googleVisit = googleVisit || sessionStorage.getItem('fromGoogle') === '1' } catch { /* private mode */ }
+  const buyGoogle = document.querySelector('meta[name=buy-google]')?.content
+  document.querySelectorAll('[data-buy]').forEach((a) => {
+    if (googleVisit && buyGoogle) a.href = buyGoogle
+    a.addEventListener('click', () => gtag('event', 'begin_checkout', { currency: 'USD', value: 98, transport_type: 'beacon' }))
+  })
+  document.querySelectorAll('[data-trial]').forEach((a) => a.addEventListener('click', () => gtag('event', 'trial_download', { transport_type: 'beacon' })))
 
   // ---------- painted cats: same layers and pivots as the app (CatRig.tsx) ----------
   const LAYERS = /*CATS*/{} // which painted layers each cat has: filled in from assets/cats/cats.json by build.mjs

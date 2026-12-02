@@ -5,6 +5,8 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
 const LINKS = {
   buy_url: 'https://whop.com/smartcatalgo-com/the-smartest-cat',
   trial_url: 'https://smartest-cat-license.thesmartestcat.workers.dev/download',
+  ga_id: '', // Google Analytics measurement ID (G-XXXXXXX): empty means no analytics at all
+  buy_url_google: '', // a Whop tracking link for visitors who came from a Google ad, so Whop shows Google's own sales
 }
 const strings = JSON.parse(readFileSync('i18n/strings.json', 'utf8'))
 const tpl = readFileSync('src/index.html', 'utf8')
