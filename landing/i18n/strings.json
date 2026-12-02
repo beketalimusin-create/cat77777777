@@ -107,7 +107,23 @@
     "bar_price": "$98 once",
     "foot": "The Smartest Cat AI. Sales and license keys via Whop.",
     "names": "{\"producer\": \"Maya\", \"researcher\": \"Theo\", \"writer\": \"Lena\", \"factchecker\": \"Omar\", \"storyboarder\": \"Ivy\", \"archivist\": \"Sam\", \"artist\": \"Kai\", \"narrator\": \"Bram\", \"sound\": \"Nia\", \"editor\": \"Rui\", \"inspector\": \"Ada\", \"packager\": \"Leo\"}",
-    "og": "og-en.jpg"
+    "og": "og-en.jpg",
+    "app_h": "Here is the app",
+    "app_sub": "Real screenshots from making the Uruk video. The team stops four times and asks for your OK, and nothing goes to YouTube until you upload it.",
+    "app_shot": "Screenshot",
+    "app_note": "Screenshots of version 1.0.2. Tap a picture to open it full size.",
+    "app_t0": "The office",
+    "app_p0": "Twelve cats at their desks. The log on the right shows who did what, and when.",
+    "app_t1": "1. Type a topic",
+    "app_p1": "Set the length, narration language and a budget limit. You see the estimated AI cost before you start.",
+    "app_t2": "2. Pick the angle",
+    "app_p2": "Maya the producer offers three ways to tell the story. Pick one or write your own.",
+    "app_t3": "3. Check the script",
+    "app_p3": "Omar found two problems and Lena fixed them. Edit any line, then approve.",
+    "app_t4": "4. Approve the images",
+    "app_p4": "Every picture shows its source and license. Replace any of them with a new search.",
+    "app_t5": "5. Watch and publish",
+    "app_p5": "The finished video, the Short and the thumbnails. Approve, then upload to YouTube."
   },
   "ru": {
     "lang": "ru",
@@ -217,6 +233,22 @@
     "bar_price": "$98 один раз",
     "foot": "The Smartest Cat AI. Продажа и ключи через Whop.",
     "names": "{\"producer\": \"Майя\", \"researcher\": \"Тео\", \"writer\": \"Лена\", \"factchecker\": \"Омар\", \"storyboarder\": \"Айви\", \"archivist\": \"Сэм\", \"artist\": \"Кай\", \"narrator\": \"Брэм\", \"sound\": \"Ниа\", \"editor\": \"Руи\", \"inspector\": \"Ада\", \"packager\": \"Лео\"}",
-    "og": "og-ru.jpg"
+    "og": "og-ru.jpg",
+    "app_h": "Так выглядит программа",
+    "app_sub": "Настоящие скриншоты: программа делает видео про Урук. Команда четыре раза останавливается и ждёт вашего «да», а на YouTube видео уходит только по вашей кнопке.",
+    "app_shot": "Скриншот",
+    "app_note": "Скриншоты версии 1.0.2. Нажмите на картинку, чтобы открыть её целиком.",
+    "app_t0": "Офис",
+    "app_p0": "Двенадцать котов за столами. Справа журнал: кто что сделал и когда.",
+    "app_t1": "1. Напишите тему",
+    "app_p1": "Задайте длину, язык озвучки и лимит бюджета. Примерную стоимость ИИ видно до старта.",
+    "app_t2": "2. Выберите подачу",
+    "app_p2": "Продюсер Майя предлагает три способа рассказать историю. Выберите один или напишите свой.",
+    "app_t3": "3. Проверьте сценарий",
+    "app_p3": "Омар нашёл две ошибки, Лена их исправила. Поправьте любую строку и утвердите.",
+    "app_t4": "4. Утвердите картинки",
+    "app_p4": "У каждой картинки виден источник и лицензия. Любую можно заменить новым поиском.",
+    "app_t5": "5. Посмотрите и опубликуйте",
+    "app_p5": "Готовое видео, Short и обложки. Утвердите и загрузите на YouTube."
   }
 }

@@ -199,6 +199,51 @@
   </div>
 </section>
 
+<!-- The app itself: real screenshots, one per step where the team waits for the user -->
+<section class="app" id="app" aria-labelledby="app-h">
+  <div class="app-intro">
+    <h2 class="h2" id="app-h">{{app_h}}</h2>
+    <p class="sub">{{app_sub}}</p>
+  </div>
+  <div class="app-ui">
+    <div class="app-tabs" role="tablist" aria-label="{{app_h}}">
+      <button class="app-tab" role="tab" id="app-tab-0" aria-selected="true" aria-controls="app-view" tabindex="0" data-shot="0"><b>{{app_t0}}</b><span>{{app_p0}}</span></button>
+      <button class="app-tab" role="tab" id="app-tab-1" aria-selected="false" aria-controls="app-view" tabindex="-1" data-shot="1"><b>{{app_t1}}</b><span>{{app_p1}}</span></button>
+      <button class="app-tab" role="tab" id="app-tab-2" aria-selected="false" aria-controls="app-view" tabindex="-1" data-shot="2"><b>{{app_t2}}</b><span>{{app_p2}}</span></button>
+      <button class="app-tab" role="tab" id="app-tab-3" aria-selected="false" aria-controls="app-view" tabindex="-1" data-shot="3"><b>{{app_t3}}</b><span>{{app_p3}}</span></button>
+      <button class="app-tab" role="tab" id="app-tab-4" aria-selected="false" aria-controls="app-view" tabindex="-1" data-shot="4"><b>{{app_t4}}</b><span>{{app_p4}}</span></button>
+      <button class="app-tab" role="tab" id="app-tab-5" aria-selected="false" aria-controls="app-view" tabindex="-1" data-shot="5"><b>{{app_t5}}</b><span>{{app_p5}}</span></button>
+    </div>
+    <figure class="app-view" id="app-view" role="tabpanel" aria-labelledby="app-tab-0">
+      <div class="app-win">
+        <div class="app-bar" aria-hidden="true"><i></i><i></i><i></i><span>The Smartest Cat AI</span></div>
+        <div class="app-shots">
+        <a class="app-shot on" href="/assets/app/{{lang}}/office.webp" target="_blank" rel="noopener" data-i="0">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/office-m.webp"><img src="/assets/app/{{lang}}/office.webp" alt="{{app_shot}}: {{app_t0}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        <a class="app-shot" href="/assets/app/{{lang}}/newvideo.webp" target="_blank" rel="noopener" data-i="1" aria-hidden="true" tabindex="-1">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/newvideo-m.webp"><img src="/assets/app/{{lang}}/newvideo.webp" alt="{{app_shot}}: {{app_t1}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        <a class="app-shot" href="/assets/app/{{lang}}/angles.webp" target="_blank" rel="noopener" data-i="2" aria-hidden="true" tabindex="-1">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/angles-m.webp"><img src="/assets/app/{{lang}}/angles.webp" alt="{{app_shot}}: {{app_t2}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        <a class="app-shot" href="/assets/app/{{lang}}/factcheck.webp" target="_blank" rel="noopener" data-i="3" aria-hidden="true" tabindex="-1">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/factcheck-m.webp"><img src="/assets/app/{{lang}}/factcheck.webp" alt="{{app_shot}}: {{app_t3}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        <a class="app-shot" href="/assets/app/{{lang}}/assets.webp" target="_blank" rel="noopener" data-i="4" aria-hidden="true" tabindex="-1">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/assets-m.webp"><img src="/assets/app/{{lang}}/assets.webp" alt="{{app_shot}}: {{app_t4}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        <a class="app-shot" href="/assets/app/{{lang}}/final.webp" target="_blank" rel="noopener" data-i="5" aria-hidden="true" tabindex="-1">
+          <picture><source media="(max-width: 760px)" srcset="/assets/app/{{lang}}/final-m.webp"><img src="/assets/app/{{lang}}/final.webp" alt="{{app_shot}}: {{app_t5}}" width="1450" height="881" loading="lazy" decoding="async"></picture>
+        </a>
+        </div>
+      </div>
+      <p class="app-desc" aria-live="polite">{{app_p0}}</p>
+      <figcaption class="app-note">{{app_note}}</figcaption>
+    </figure>
+  </div>
+</section>
+
 <!-- Why YouTube pays for this kind of video, honestly -->
 <section class="why" aria-labelledby="yt-h">
   <div class="memo">

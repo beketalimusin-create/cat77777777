@@ -140,6 +140,39 @@
     requestAnimationFrame(waveTick)
   }
 
+  // ---------- the app: tabs switch the real screenshots (works with and without motion) ----------
+  const appTabs = $$('.app-tab')
+  const appShots = $$('.app-shot')
+  const appDesc = $('.app-desc')
+  const appView = $('#app-view')
+  const showShot = (i, focus) => {
+    appTabs.forEach((t, k) => {
+      const on = k === i
+      t.setAttribute('aria-selected', on)
+      t.tabIndex = on ? 0 : -1
+      if (on && focus) t.focus({ preventScroll: true })
+      if (on && t.parentElement.scrollWidth > t.parentElement.clientWidth) {
+        t.parentElement.scrollTo({ left: t.offsetLeft - t.parentElement.offsetLeft - 16, behavior: RM ? 'auto' : 'smooth' })
+      }
+    })
+    appShots.forEach((s, k) => {
+      const on = k === i
+      s.classList.toggle('on', on)
+      if (on) { s.removeAttribute('aria-hidden'); s.removeAttribute('tabindex') } else { s.setAttribute('aria-hidden', 'true'); s.tabIndex = -1 }
+    })
+    if (appDesc) appDesc.textContent = $('span', appTabs[i]).textContent
+    if (appView) appView.setAttribute('aria-labelledby', appTabs[i].id)
+  }
+  appTabs.forEach((t, i) => {
+    t.addEventListener('click', () => showShot(i))
+    t.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+      if (!d) return
+      e.preventDefault()
+      showShot((i + d + appTabs.length) % appTabs.length, true)
+    })
+  })
+
   if (RM || !window.gsap) {
     bars.forEach((b, i) => b.style.setProperty('--h', (0.25 + 0.7 * Math.abs(Math.sin(i * 0.7))).toFixed(2)))
     return
