@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: project
   originSessionId: 2220a5fb-99d2-4181-a7d0-b53b33871e06
-  modified: 2026-12-03T06:17:34.533Z
+  modified: 2026-12-03T06:32:29.453Z
 ---
 
 Бекет's product (26 Nov 2026): desktop app, visual office of AI agents making a YouTube video end to end; one OpenRouter key (buyer's own); video rendered on the buyer's PC. For sale via Whop only (licences, Cloudflare Worker). Microsoft Store dropped 27 Nov 2026 at his request.
@@ -29,6 +29,7 @@ metadata:
 - 1 Dec 2026: 1.0.2 adds Settings -> Licence 'Check for updates' (updater.ts statuses incl. 'latest'), checks 8 s after start + every 3 h, installs on quit. Бекет confirmed a real auto-update arrived on his second PC. Bucket still holds old 1.0.0/1.0.1 installers.
 - 1 Dec 2026: C:\AgentStudio is now a git repo, pushed to PRIVATE GitHub https://github.com/beketalimusin-create/cat77777777 (branch main; Git Credential Manager has his login). .gitignore keeps out secrets/, node_modules, dist/out, chrome-headless-shell, video bundle, backup/, scratch except catrig *.py. Memory copied to claude-memory/. HANDOFF.md = how to continue on another PC. After changes: git add -A, commit (with Co-Authored-By line), git push; refresh claude-memory/ copy first.
 - 3 Dec 2026: 8 paid-only features from the GitHub competitor review (spec app/docs/superpowers/specs/2026-12-03-competitor-features-design.md, commits f4364fa..5ba6061): YouTube feed preview + cost card + X/LinkedIn posts (Growth.tsx), video from a link (Brief.sourceUrl, research.ts fetchPage; Cloudflare sites like Britannica refuse, Wikipedia always works), redo one block/scene with words + locks (Project.locked, Redo.tsx), optional word captions in the 16:9 video (Brief.captions), competitor radar (radar.ts, buyer's own YouTube Data API key), learn from own channel (learn.ts; optional yt-analytics.readonly scope via learn:allow). Not run live: redo/radar/learn AI and API calls (no spend, no keys). For the BUILT-IN Google client the analytics option needs YouTube Analytics API enabled + the yt-analytics.readonly scope on the consent screen (his part). Usage-gate pattern: renderer usePaid(), main paidOnly()/licensed(), engine paidProject(p).
+- 3 Dec 2026: released as 1.0.3 (R2 upload verified by SHA-512, latest.yml + /download live). Bucket now holds 1.0.0-1.0.3 installers.
 - Screenshot gotcha 3 Dec: AGENT_STUDIO_JS stopped applying; reliable way = launch electron with --remote-debugging-port=9333 and drive window.__studio.set + Page.captureScreenshot over CDP (scratchpad cdpshot.mjs pattern).
 - Cat heads v3 (30 Nov, approved and SHIPPED): scratch/catrig/head_v3.py (over eyes_v2.py), skull height map; all 12 rendered into scratch/catrig/cats_v3 and packed (pack_cats.py cats_v3 ...); old app cats backed up in scratch/catrig/cats_app_backup_v2. Ears unchanged. Seeing the office in a dev build needs settings.json {"onboarded": true} in a --user-data-dir profile (licence step otherwise).
 - Dev screenshot hook: AGENT_STUDIO_JS runs right before the capture, so return a Promise to wait after a click.
