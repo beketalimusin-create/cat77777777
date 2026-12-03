@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
+import { redact } from './report'
 
 // Error log for support: userData/logs/app.log, one line per event, rotated at 2 MB (one old file kept).
 // API keys never reach this file: messages pass through redact().
@@ -12,8 +13,6 @@ export const logDir = (): string => {
   return dir
 }
 
-const redact = (s: string): string =>
-  s.replace(/sk-[A-Za-z0-9_-]{16,}/g, 'sk-…').replace(/(Bearer|key=|token=)\s*[A-Za-z0-9._-]{12,}/gi, '$1 …').replace(/AIza[0-9A-Za-z_-]{20,}/g, 'AIza…')
 
 export function log(level: 'info' | 'warn' | 'error', where: string, msg: unknown): void {
   try {

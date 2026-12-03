@@ -181,6 +181,24 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.equal(Ln.channelLessons(stats.slice(0, 2), now).text, ''); ok('too few videos: no summary')
 }
 
+// ---------- report.ts (support reports) ----------
+{
+  const R = await load('src/main/report.ts')
+  assert.equal(R.redact('at C:\\Users\\Админ\\AppData\\x.js and C:/Users/bob/y'), 'at C:\\Users\\~\\AppData\\x.js and C:/Users/~/y'); ok('Windows user name removed, Cyrillic too')
+  assert.equal(R.redact('mail a@b.com and me@x.io', 'me@x.io'), 'mail [email] and me@x.io'); ok('emails hidden except the reply address')
+  assert.equal(R.redact('key CAT-ABC123xyz-ABCDEFGHIJ sk-abcdefghijklmnopqrst'), 'key [licence] sk-…'); ok('licence and API keys hidden')
+  assert.equal(R.fingerprint('voice', 'Timeout after 120 s'), R.fingerprint('voice', 'Timeout after 95 s')); ok('fingerprint ignores numbers')
+  assert.notEqual(R.fingerprint('voice', 'x'), R.fingerprint('render', 'x')); assert.equal(R.fingerprint('voice', 'Timeout after 120 s'), 'b78390e5'); ok('fingerprint vector')
+  const big = 'Ошибка 🐱 строка\n'.repeat(200000)
+  const j = R.buildReport({ kind: 'error', install: 'u', version: '1.0.4', os: 'win', lang: 'ru', licence: 'trial', stage: 'voice', error: 'x', log: big })
+  assert.ok(Buffer.byteLength(j, 'utf8') <= 60000); assert.ok(!j.includes('\uFFFD')); assert.ok(JSON.parse(j).log.endsWith('строка\n')); assert.ok(Buffer.byteLength(j, 'utf8') > 50000, 'most of the room is used by the log'); ok('report under 60 KB, newest log lines kept, no broken characters')
+  const small = JSON.parse(R.buildReport({ kind: 'message', install: 'u', version: '1', os: 'w', lang: 'en', licence: 'paid', message: 'Help, C:\\Users\\Bob\\x broke', email: 'me@x.io', log: 'from a@b.com' }))
+  assert.equal(small.message, 'Help, C:\\Users\\~\\x broke'); assert.equal(small.email, 'me@x.io'); assert.equal(small.log, 'from [email]'); ok('every field redacted, reply email kept')
+  assert.equal(R.shouldSend('ab', { ab: '2026-12-03' }, '2026-12-03'), false); assert.equal(R.shouldSend('ab', { ab: '2026-12-02' }, '2026-12-03'), true); ok('one report per error per day')
+  assert.equal(R.validMessage('too short'), false); assert.equal(R.validMessage('x'.repeat(4001)), false); assert.equal(R.validMessage('  Озвучка не работает  '), true)
+  assert.equal(R.validEmail('a@b.co'), true); assert.equal(R.validEmail('a@b'), false); assert.equal(R.validEmail(''), false); ok('form checks')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')
