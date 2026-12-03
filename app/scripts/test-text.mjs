@@ -237,6 +237,10 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   assert.equal(r.ok, true, 'Piper check must pass: ' + r.message); ok('Piper check passes without a server or key')
   const piper = A.providerList().find((p) => p.id === 'piper')
   assert.equal(piper.builtIn, true); ok('Piper is marked built in (left out of the setup wizard)')
+  // Free voice (hero recording 3 Dec 2026): a busy spell gave up after ~18 s; a retry a minute later worked.
+  assert.deepEqual([0, 1, 2, 3].map((i) => A.voiceRetryWait(i, null)), [5000, 15000, 30000, 45000]); ok('voice retries wait up to a minute and a half in all')
+  assert.equal(A.voiceRetryWait(0, '20'), 20000); assert.equal(A.voiceRetryWait(1, '900'), 60000); assert.equal(A.voiceRetryWait(2, 'soon'), 30000)
+  ok('voice retries follow Retry-After, at most a minute')
 }
 
 // ---------- presets.ts: the free team never keeps a model OpenRouter dropped (hero recording 3 Dec 2026) ----------

@@ -2,6 +2,7 @@ import type { AgentPlan } from './estimate'
 import type { AgentInfo, Cap, ModelInfo, ProviderInfo, VoiceInfo } from '../shared/types'
 import { getProviderKey, getCustomBase } from './settings'
 import { PIPER_VOICES, piperSpeak } from './piper'
+import { log } from './log'
 
 // All model calls go through this file. A model is addressed as "provider:model" (e.g. "openai:gpt-5-mini",
 // "elevenlabs:eleven_multilingual_v2"); a plain id without a known provider prefix is an OpenRouter model
@@ -40,6 +41,12 @@ export class FriendlyError extends Error {
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
+// A wait that ends early when the user presses Stop.
+const pause = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((r) => {
+    const t = setTimeout(r, ms)
+    signal?.addEventListener('abort', () => (clearTimeout(t), r()), { once: true })
+  })
 const fill = (s: string, v: Record<string, string | number>): string => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''))
 
 export function splitModel(m: string): { p: Provider; model: string } {
@@ -491,6 +498,14 @@ function resample(pcm: Buffer, from: number, to = SR): Buffer {
 }
 const rateOf = (ct: string | null, dflt: number): number => Number(/rate=(\d+)/.exec(ct || '')?.[1]) || dflt
 
+// Wait before the next voice attempt. Free voices get busy for up to a minute (3 Dec 2026: a retry a minute later
+// worked), so the waits grow to cover that: 5, 15, 30, 45 s, or what the provider's Retry-After says (at most 60 s).
+export function voiceRetryWait(attempt: number, retryAfter: string | null): number {
+  const s = Number(retryAfter)
+  if (retryAfter && Number.isFinite(s) && s > 0) return Math.min(60, s) * 1000
+  return [5000, 15000, 30000, 45000][Math.min(attempt, 3)]
+}
+
 // Text to speech: returns raw PCM s16le mono at 44.1 kHz whatever the provider sends.
 export async function speech(modelStr: string, voice: string, input: string, signal?: AbortSignal): Promise<{ pcm: Buffer; usd: number; genId: string }> {
   const { p, model } = splitModel(modelStr)
@@ -506,7 +521,12 @@ export async function speech(modelStr: string, voice: string, input: string, sig
       throw new FriendlyError((e as Error).message)
     }
   }
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let last = ''
+  let retryAfter: string | null = null
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt) await pause(voiceRetryWait(attempt - 1, retryAfter), signal)
+    if (signal?.aborted) throw new FriendlyError('Stopped.')
+    retryAfter = null
     let r: Response
     let dflt = 24000
     try {
@@ -521,23 +541,27 @@ export async function speech(modelStr: string, voice: string, input: string, sig
     } catch (e) {
       if (e instanceof FriendlyError) throw e
       if (signal?.aborted) throw new FriendlyError('Stopped.')
-      await sleep(3000 * (attempt + 1))
+      last = 'network: ' + (e as Error).message
       continue
     }
     if (!r.ok) {
-      const e = explain(p, r.status, await r.text().catch(() => ''))
+      const body = await r.text().catch(() => '')
+      const e = explain(p, r.status, body)
       if (!e.retry) throw e
-      await sleep(3000 * (attempt + 1))
+      retryAfter = r.headers.get('retry-after')
+      last = `${r.status} ${body.replace(/\s+/g, ' ').slice(0, 160)}`
       continue
     }
     const raw = Buffer.from(await r.arrayBuffer())
     if (raw.length < 4000) {
-      await sleep(2000)
+      last = `${r.status} short audio, ${raw.length} bytes`
       continue
     }
     const pcm = resample(raw.subarray(0, raw.length - (raw.length % 2)), rateOf(r.headers.get('content-type'), dflt))
     return { pcm, usd: speechCost(p, model, input.length), genId: p.id === 'openrouter' ? r.headers.get('x-generation-id') || '' : '' }
   }
+  // What the provider last said, so a support report shows why (busy, rate limit, outage).
+  log('warn', 'speech', `${p.id} ${model}: gave up after 5 tries, last answer ${last}`)
   throw new FriendlyError('The voice service did not answer. Press Retry in a minute.')
 }
 
