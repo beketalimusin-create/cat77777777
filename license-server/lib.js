@@ -119,3 +119,84 @@ ${reset}
 <p class="note">Windows may say "Windows protected your PC" (unknown publisher). Click <b>More info</b>, then <b>Run anyway</b>.</p>
 <script>document.getElementById('copy').onclick=function(){var b=this,k=document.getElementById('k');var sel=function(){var r=document.createRange();r.selectNodeContents(k);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'};try{navigator.clipboard.writeText(k.textContent).then(function(){b.textContent='Copied'},sel)}catch(e){sel()}}</script>`)
 }
+
+// ---------- support reports (POST /support) ----------
+// The app sends { kind: 'message' | 'error', install, version, os, lang, licence, stage?, error?, model?, message?,
+// email?, log? } already redacted (app/src/main/report.ts). Everything is checked and cut again here.
+
+// Same algorithm as app/src/main/report.ts fingerprint(): 'voice', 'Timeout after 120 s' -> b78390e5.
+export function fingerprint(stage, message) {
+  const s = (String(stage) + '|' + String(message)).toLowerCase().replace(/\d+/g, '').replace(/\s+/g, ' ').trim()
+  let h = 0x811c9dc5
+  for (const b of enc.encode(s)) h = Math.imul(h ^ b, 0x01000193) >>> 0
+  return h.toString(16).padStart(8, '0')
+}
+
+const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '')
+const EMAIL_OK = (s) => s.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)
+
+export function validateReport(body) {
+  if (!body || typeof body !== 'object') return { ok: false }
+  const kind = body.kind
+  if (kind !== 'message' && kind !== 'error') return { ok: false }
+  const install = str(body.install, 64)
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(install)) return { ok: false }
+  const r = {
+    kind, install,
+    version: str(body.version, 20), os: str(body.os, 60), lang: str(body.lang, 10),
+    licence: body.licence === 'paid' ? 'paid' : 'trial',
+  }
+  const model = str(body.model, 120)
+  if (model) r.model = model
+  const stage = str(body.stage, 40)
+  if (stage) r.stage = stage
+  if (typeof body.log === 'string' && body.log) r.log = body.log.slice(-50000)
+  if (kind === 'message') {
+    const message = str(body.message, 5000).trim()
+    if (message.length < 10 || message.length > 4000) return { ok: false }
+    r.message = message
+    const email = str(body.email, 300).trim()
+    if (email && !EMAIL_OK(email)) return { ok: false }
+    if (email) r.email = email
+    const error = str(body.error, 2000)
+    if (error) r.error = error
+  } else {
+    const error = str(body.error, 2000)
+    if (!stage || !error) return { ok: false }
+    r.error = error
+    r.fp = fingerprint(stage, error)
+  }
+  return { ok: true, report: r }
+}
+
+export const limitKeys = (day, install, ip) => [`limits/${day}/i/${install}`, `limits/${day}/ip/${ip}`]
+
+const firstLine = (s, max) => String(s || '').trim().split('\n')[0].trim().slice(0, max)
+
+export function issueTitle(r) {
+  return r.kind === 'message' ? `[support] ${firstLine(r.message, 80)}` : `[error] ${r.stage}: ${firstLine(r.error, 80)}`
+}
+
+const fence = (s) => '```\n' + String(s).replace(/```/g, "'''") + '\n```'
+
+export function issueBody(r) {
+  const rows = [`- Version: v${r.version}`, `- Windows: ${r.os}`, `- Language: ${r.lang}`, `- Licence: ${r.licence}`]
+  if (r.model) rows.push(`- Model: ${r.model}`)
+  if (r.stage) rows.push(`- Stage: ${r.stage}`)
+  if (r.kind === 'message' && r.email) rows.push(`- Reply to: ${r.email}`)
+  const parts = [rows.join('\n')]
+  if (r.kind === 'message') parts.push(r.message)
+  if (r.error) parts.push('Error:\n' + fence(r.error))
+  if (r.log) parts.push('<details><summary>Log</summary>\n\n' + fence(r.log) + '\n</details>')
+  return parts.join('\n\n')
+}
+
+export const seenComment = (r) => `seen again: v${r.version}, ${r.lang}, ${r.licence}`
+
+export function telegramText(r, issueUrl) {
+  const head = r.kind === 'message' ? 'Message from a buyer' : `New error in ${r.stage}`
+  const lines = [head, firstLine(r.kind === 'message' ? r.message : r.error, 600), `v${r.version} · ${r.lang} · ${r.licence}`]
+  if (r.kind === 'message' && r.email) lines.push('Reply to: ' + r.email)
+  if (issueUrl) lines.push(issueUrl)
+  return lines.join('\n').slice(0, 1000)
+}

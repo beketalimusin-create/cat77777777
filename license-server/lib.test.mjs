@@ -1,7 +1,7 @@
 // node --test license-server/   (pure functions of lib.js: licence keys, the Whop user token, the key page)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeKey, parseKey, verifyUserToken, resetAllowed, keyPage } from './lib.js'
+import { makeKey, parseKey, verifyUserToken, resetAllowed, keyPage, fingerprint, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText } from './lib.js'
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url')
 const APP = 'app_O0jVfizuIWsPBy'
@@ -60,4 +60,31 @@ test('key page', () => {
   assert.match(keyPage({ kind: 'key', key: '<b>', bound: false }), /&lt;b&gt;/)
   assert.match(keyPage({ kind: 'key', key: 'K', bound: true, exp: 'exp_123' }), /action="\/whop\/experiences\/exp_123\/reset"/)
   assert.match(keyPage({ kind: 'key', key: 'K', bound: false }), /href="https:\/\/smartest-cat-license\.thesmartestcat\.workers\.dev\/download" target="_blank"/)
+})
+
+test('fingerprint matches the app', () => assert.equal(fingerprint('voice', 'Timeout after 120 s'), 'b78390e5'))
+test('report validation', () => {
+  const base = { kind: 'message', install: '3f2b9c1e-0000-4000-8000-000000000000', version: '1.0.4', os: 'win', lang: 'ru', licence: 'paid' }
+  assert.equal(validateReport({ ...base, message: 'short' }).ok, false)
+  assert.equal(validateReport({ ...base, message: 'Не работает озвучка, помогите' }).ok, true)
+  assert.equal(validateReport({ ...base, install: '../x', message: 'x'.repeat(20) }).ok, false)
+  assert.equal(validateReport({ ...base, message: 'x'.repeat(20), email: 'nope' }).ok, false)
+  assert.equal(validateReport({ ...base, kind: 'other', message: 'x'.repeat(20) }).ok, false)
+  assert.equal(validateReport(null).ok, false)
+  const e = validateReport({ ...base, kind: 'error', stage: 'voice', error: 'e', message: 'ignored for errors', extra: 'dropped', log: 'z'.repeat(60000) })
+  assert.equal(e.ok, true); assert.equal(e.report.message, undefined); assert.equal(e.report.extra, undefined); assert.equal(e.report.log.length, 50000)
+  assert.equal(e.report.fp, fingerprint('voice', 'e'))
+  assert.equal(validateReport({ ...base, kind: 'error', error: 'e' }).ok, false, 'an error report names its stage')
+})
+test('limit keys', () => assert.deepEqual(limitKeys('2026-12-03', 'abc', '1.2.3.4'), ['limits/2026-12-03/i/abc', 'limits/2026-12-03/ip/1.2.3.4']))
+test('issue text', () => {
+  const r = { kind: 'error', stage: 'voice', error: 'Timeout after 120 s\nstack', version: '1.0.4', lang: 'ru', licence: 'trial', log: 'line' }
+  assert.equal(issueTitle(r), '[error] voice: Timeout after 120 s')
+  assert.equal(issueTitle({ kind: 'message', message: '  Help me\nplease' }), '[support] Help me')
+  assert.match(issueBody(r), /<details><summary>Log<\/summary>/)
+  assert.doesNotMatch(issueBody({ ...r, email: 'a@b.co' }), /a@b\.co/, 'an error report never shows an email')
+  assert.equal(seenComment(r), 'seen again: v1.0.4, ru, trial')
+  assert.doesNotMatch(telegramText(r, ''), /github/)
+  assert.match(telegramText({ ...r, kind: 'message', message: 'Help\nmore', email: 'a@b.co' }, 'https://github.com/x/1'), /a@b\.co[\s\S]*https:\/\/github\.com\/x\/1/)
+  assert.ok(telegramText({ ...r, kind: 'message', message: 'x'.repeat(5000) }, '').length <= 1000)
 })
