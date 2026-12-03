@@ -1009,6 +1009,9 @@ export class Engine {
     const p0 = this.projects.get(id)
     if (!p0?.video || !p0.script) throw new FriendlyError('Finish the video first.')
     if (this.running.has(id)) throw new FriendlyError('Wait until the team has finished.')
+    // A paid feature: the trial video carries the trial mark, its clips and voice in an edit timeline would not.
+    if (p0.trial || id === trialProjectId()) throw new FriendlyError('This is in the full version.')
+    if (this.canRun && !(await this.canRun(id))) throw new FriendlyError('Activate your licence first (Settings → Licence).')
     const ver = language && language !== p0.brief.language ? p0.versions?.[language] : undefined
     const p = ver?.status === 'done' ? this.view(p0, ver) : p0
     const root = this.dir(p0)

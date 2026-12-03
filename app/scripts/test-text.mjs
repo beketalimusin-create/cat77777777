@@ -1,6 +1,6 @@
 // Quick checks for the pure main-process modules: node scripts/test-text.mjs  (add --net for the Wikipedia check)
 import { build } from 'esbuild'
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -109,6 +109,14 @@ const r2 = await get(url, { Range: 'bytes=-3' }); assert.equal(r2.b, '789'); ok(
 assert.equal((await get(url, { Range: 'bytes=50-60' })).s, 416); ok('range past the end: 416')
 rmSync(path.join(root, 'p1', 'a.json'))
 assert.equal((await get(url)).s, 404); ok('deleted file: 404, no crash')
+{
+  // a fresh copy of the module: the render and the export can start the server at the same moment
+  const out = path.join(tmp, 'server-race.mjs')
+  await build({ entryPoints: ['src/main/server.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error' })
+  const S2 = await import(pathToFileURL(out).href)
+  const [a, b] = await Promise.all([S2.startServer({ p: root }), S2.startServer({ music: root })])
+  assert.ok(a > 0 && a === b, `both callers get the port: ${a}, ${b}`); ok('two callers starting the file server at once both get its port')
+}
 
 // ---------- estimate.ts ----------
 const E = await load('src/main/estimate.ts')
@@ -347,6 +355,40 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   const St = await import(pathToFileURL(out).href)
   assert.equal(St.modelFor('artist', 'x'), 'none'); assert.equal(St.modelFor('writer', 'x'), 'nvidia/nemotron-3-ultra-550b-a55b:free')
   ok('saved settings with the dropped free image model switch the artist off')
+}
+
+// ---------- engine.ts: the free trial video is never exported for editing (its clips carry no trial mark) ----------
+{
+  const home = mkdtempSync(path.join(tmpdir(), 'cat-engine-'))
+  const stub = path.join(tmp, 'electron-stub-engine.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(home)}, isPackaged: false, getVersion: () => '0.0.0', getAppPath: () => ${JSON.stringify(home)} }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const nativeImage = { createFromPath: () => ({ isEmpty: () => true }) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell, nativeImage }`)
+  // inside the app folder, so the packages left external (Remotion, ffmpeg) resolve from node_modules
+  mkdirSync(path.join('node_modules', '.cache'), { recursive: true })
+  const out = path.resolve('node_modules', '.cache', 'engine-test.mjs')
+  await build({ entryPoints: ['src/main/engine.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const { Engine } = await import(pathToFileURL(out).href)
+  const eng = new Engine(() => {}, home)
+  const p = eng.create({ topic: 'Why the Titanic had no binoculars', minutes: 2, language: 'English' }, 1, true)
+  Object.assign(eng.get(p.id), { status: 'done', video: { file: 'out/video.mp4', duration: 60 }, script: { title: 't', hook: [], chapters: [], outro: [] } })
+  await assert.rejects(eng.exportEdit(p.id), /full version/); ok('the trial video cannot be exported for editing')
+}
+
+// ---------- locales: every interface language has every phrase (98 were English-only in 10 languages, 4 Dec 2026) ----------
+{
+  const dir = 'src/renderer/src/locales'
+  const loc = {}
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) loc[f.slice(0, -3)] = (await load(path.join(dir, f))).default
+  const all = new Set(Object.values(loc).flatMap((l) => Object.keys(l.dict)))
+  const gaps = Object.entries(loc).map(([k, l]) => [k, [...all].filter((x) => !(x in l.dict))]).filter(([, m]) => m.length)
+  assert.deepEqual(gaps.map(([k, m]) => `${k}: ${m.length} missing, e.g. ${m[0]}`), []); ok(`all ${Object.keys(loc).length} translations have all ${all.size} phrases`)
+  for (const [k, l] of Object.entries(loc)) for (const [en, tr] of Object.entries(l.dict)) {
+    const want = [...en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join()
+    assert.equal([...String(tr).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(), want, `${k}: placeholders of "${en}"`)
+  }
+  ok('every translation keeps the {placeholders} of its phrase')
 }
 
 // ---------- research.ts (network, optional) ----------

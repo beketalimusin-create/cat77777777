@@ -10,6 +10,8 @@ import crypto from 'node:crypto'
 // Only files inside the allowed roots are served.
 let srv: http.Server | null = null
 let port = 0
+// One start for everyone: a second caller during listen() waits for the same port instead of getting 0.
+let starting: Promise<number> | null = null
 const token = crypto.randomBytes(18).toString('hex')
 const roots: Record<string, string> = {}
 
@@ -23,7 +25,11 @@ function inside(base: string, f: string): boolean {
 
 export async function startServer(r: Record<string, string>): Promise<number> {
   Object.assign(roots, r)
-  if (srv) return port
+  starting ??= listen()
+  return starting
+}
+
+async function listen(): Promise<number> {
   srv = http.createServer((req, res) => {
     try {
       const u = new URL(req.url || '/', 'http://x')

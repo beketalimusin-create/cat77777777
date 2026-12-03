@@ -114,7 +114,7 @@ export function ProjectBar(): React.JSX.Element | null {
         {running ? <button className="btn" onClick={() => call('project:stop', p.id)}>{t('■ Stop')}</button> : null}
         {!running && p.status !== 'review' && p.status !== 'done' ? <button className="btn btn-acc" onClick={() => call('project:start', p.id)}>{p.status === 'idle' ? t('▶ Start') : errStage ? t('↻ Retry') : t('▶ Continue')}</button> : null}
         {p.status === 'done' ? <button className="btn btn-yt" onClick={() => set({ panel: { kind: 'youtube' } })}>▶ {t('Upload to YouTube')}</button> : null}
-        {p.status === 'done' ? <ExportButton id={p.id} /> : null}
+        {p.status === 'done' && !p.trial ? <ExportButton id={p.id} /> : null}
         {editBudget === null ? (
           <button className="btn btn-ghost" title={t('Budget limit for this video (USD)')} onClick={() => setEditBudget(String(p.budgetUsd))}>{money(p.spentUsd)} / {money(p.budgetUsd)}</button>
         ) : (
