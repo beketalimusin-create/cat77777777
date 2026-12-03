@@ -39,7 +39,7 @@
 
 <main id="main">
 
-<!-- First screen: the promise, the proof (a real video the app made from one line), the price -->
+<!-- First screen: the promise, the proof (a one-minute screen recording of the real app), the price -->
 <section class="hero" id="top">
   <div class="hero-sky" aria-hidden="true"><img src="/assets/office-s.webp" alt="" width="800" height="450"></div>
   <div class="hero-copy">
@@ -47,13 +47,9 @@
     <p class="lead">{{hero_sub}}</p>
   </div>
   <div class="hero-proof">
-    <div class="topic-card" data-topic>
-      <small>{{topic_label}}</small>
-      <b>{{topic}}</b>
-    </div>
     <figure class="sample">
       <div class="sample-frame">
-        <video src="/assets/sample.mp4" poster="/assets/sample-poster.jpg" muted loop playsinline preload="metadata" data-lazyvideo data-sample></video>
+        <video src="/assets/hero-{{lang}}.mp4" poster="/assets/hero-{{lang}}.jpg" muted loop playsinline preload="metadata" data-lazyvideo data-sample></video>
         <button class="sound" type="button" data-sound data-on="{{sound_on}}" data-off="{{sound_off}}"><i aria-hidden="true"></i><span>{{sound_on}}</span></button>
       </div>
       <figcaption>{{sample_cap}}</figcaption>
@@ -81,13 +77,14 @@
       <li>{{out_files}}</li>
       <li>{{out_upload}}</li>
     </ul>
+    <p class="out-cap">{{uruk_cap}}</p>
   </div>
   <div class="out-desk" aria-hidden="true">
     <div class="phone">
       <video src="/assets/short.mp4" poster="/assets/short-poster.jpg" muted loop playsinline preload="none" data-lazyvideo></video>
     </div>
     <figure class="yt">
-      <img src="/assets/f-tablet.webp" alt="" width="1200" height="675" loading="lazy">
+      <video src="/assets/sample.mp4" poster="/assets/sample-poster.jpg" muted loop playsinline preload="none" data-lazyvideo></video>
       <span class="dur">4:10</span>
     </figure>
     <img class="out-thumb" src="/assets/thumb-A.webp" alt="" width="640" height="360" loading="lazy">
@@ -353,7 +350,7 @@
 </section>
 
 </main>
-<footer class="foot"><p>{{foot}}</p></footer>
+<footer class="foot"><p>{{foot}}</p><p class="credit">{{music_credit}} <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a></p></footer>
 
 <!-- phone: the buy button stays at hand once the first screen is gone -->
 <div class="buybar" data-buybar>

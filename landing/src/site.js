@@ -193,7 +193,7 @@
     if (t) { e.preventDefault(); lenis.scrollTo(t, { offset: -70 }) }
   }))
 
-  // first screen: the headline rises word by word, the topic card lands on the video it became
+  // first screen: the headline rises word by word, then the screen recording of the app
   const h1 = $('[data-split]')
   h1.innerHTML = h1.textContent.trim().split(/\s+/).map((w) => `<span class="w"><span>${w}</span></span>`).join(' ')
   const intro = gsap.timeline({ defaults: { ease: 'expo.out' } })
@@ -202,7 +202,6 @@
     .from('.h1 .w > span', { yPercent: 105, duration: 1, stagger: 0.06 }, 0.1)
     .from('.lead', { y: 18, opacity: 0, duration: 0.9 }, 0.45)
     .from('.sample', { y: 50, scale: 0.94, opacity: 0, duration: 1.2 }, 0.5)
-    .fromTo('[data-topic]', { xPercent: -130, rotate: -16, opacity: 0 }, { xPercent: 0, rotate: -3, opacity: 1, duration: 1.2, ease: 'back.out(1.4)' }, 0.9)
     .from('.hero .ctas .btn, .hero-act .note', { y: 18, opacity: 0, duration: 0.8, stagger: 0.08 }, 0.65)
     .from('.hero-cat', { y: 60, opacity: 0, duration: 1 }, 1.2)
   // the room drifts as you leave it
