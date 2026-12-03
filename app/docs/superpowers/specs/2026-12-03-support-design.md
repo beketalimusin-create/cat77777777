@@ -13,8 +13,9 @@ kind of error shows up as a GitHub issue that Claude can read with `gh` and fix.
 
 ## Decisions Beket made
 - Requests reach him in **Telegram** (instant phone notification from his own bot) and become **GitHub issues** in the
-  private repo `beketalimusin-create/cat77777777`. No email sending from the server (would need a domain).
-- He answers buyers himself from his own Gmail, which he creates (Claude cannot create accounts).
+  private repo `beketalimusin-create/cat77777777`. No email sending from the server.
+- Support email is **support@thesmartestcat.com** (mailbox on the Namecheap hosting, forwarded to his Gmail). He
+  answers from Gmail "Send mail as" support@. The address goes on the landing, in Whop and in the app's Help panel.
 - Errors: **ask the buyer once, then send automatically**. Can be turned off in Settings.
 
 ## Calls Claude made (Beket can change them)
@@ -104,7 +105,7 @@ In a Claude session: `gh issue list --label error-report` / `--label support`, r
    message to the new bot (Claude then finds the chat id through the bot).
 2. GitHub: Settings -> Developer settings -> Fine-grained tokens -> only `cat77777777`, permission Issues: Read and
    write -> token into `C:\AgentStudio\secrets\github_issues_token.txt`.
-3. A Gmail for answering buyers (optional; also goes on the landing and in Whop as the support contact).
+3. Done 2026-12-03: support@thesmartestcat.com exists and forwards to his Gmail; he adds it as "Send mail as".
 Claude uploads the tokens as worker secrets without printing them.
 
 ## Also
