@@ -74,7 +74,12 @@ export class Queue {
   async start(): Promise<QueueState> {
     this.st.running = true
     this.save()
-    await this.tick()
+    this.resume = true
+    try {
+      await this.tick()
+    } finally {
+      this.resume = false
+    }
     return this.state()
   }
 
@@ -89,6 +94,7 @@ export class Queue {
   // A call that comes in meanwhile is not lost: the step simply runs once more when the current one ends.
   private ticking = false
   private again = false
+  private resume = false // Start was pressed: a paused video of the queue is continued, not taken as a stop
   async tick(): Promise<void> {
     if (this.ticking) {
       this.again = true
@@ -114,6 +120,18 @@ export class Queue {
       if (this.engine.isRunning(p.id) || p.resumeAt) return // still working, or waiting for the free limit
       if (p.status === 'done') return this.finish(working, 'done')
       if (p.status === 'error') return this.finish(working, 'error', p.stages.find((s) => s.status === 'error')?.error ?? 'Error')
+      if (p.status === 'paused' && this.resume) {
+        // Start pressed while the queue's video is paused (also after a restart: a run cut off by closing the app
+        // loads as paused). Continue it; before, the queue stopped again at once and the item blocked it for good.
+        this.resume = false
+        if (!(await this.canRun())) {
+          this.st.running = false
+          this.save()
+          throw new Error('The queue needs an active licence (Settings → Licence).')
+        }
+        void this.engine.start(p.id)
+        return
+      }
       if (p.status === 'paused') {
         // Stopped by the user: the queue stops too.
         this.st.running = false

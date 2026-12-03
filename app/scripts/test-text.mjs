@@ -376,6 +376,33 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   await assert.rejects(eng.exportEdit(p.id), /full version/); ok('the trial video cannot be exported for editing')
 }
 
+// ---------- queue.ts: a topic left half-made by a closed app must not block the queue for good ----------
+{
+  const home = mkdtempSync(path.join(tmpdir(), 'cat-queue-'))
+  const stub = path.join(tmp, 'electron-stub-queue.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(home)}, isPackaged: false, getVersion: () => '0.0.0' }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const out = path.join(tmp, 'queue.mjs')
+  await build({ entryPoints: ['src/main/queue.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const { Queue } = await import(pathToFileURL(out).href)
+  // the app was closed mid-run: the project loads as paused, the queue item is still "working"
+  writeFileSync(path.join(home, 'queue.json'), JSON.stringify({ items: [{ id: 'a1', topic: 'Why the Titanic had no binoculars', status: 'working', projectId: 'p1' }, { id: 'a2', topic: 'Why the Hindenburg burned so fast', status: 'waiting' }], running: true }))
+  const proj = { id: 'p1', status: 'paused', stages: [], brief: {} }
+  const started = []
+  const engine = { get: (id) => (id === 'p1' ? proj : undefined), isRunning: () => false, busyWithOther: () => false, preflight: () => null, start: async (id) => void started.push(id), create: () => ({ id: 'p2' }), approve: async () => {} }
+  const q = new Queue(engine, () => {}, async () => true)
+  const st = await q.start()
+  assert.deepEqual(started, ['p1'], 'Start continues the half-made video'); assert.equal(st.running, true, 'the queue keeps running')
+  ok('queue Start after a restart continues the half-made video instead of stopping at once')
+  started.length = 0
+  await q.tick()
+  assert.equal(q.state().running, false, 'a video stopped by the user stops the queue'); assert.deepEqual(started, [])
+  ok('a video the user stops still stops the queue')
+  const q2 = new Queue(engine, () => {}, async () => false)
+  await assert.rejects(q2.start(), /licence/); ok('continuing a queued video needs a licence too')
+}
+
 // ---------- piper.ts: a voice settings file cut off mid-write must not break every later line ----------
 {
   const stub = path.join(tmp, 'electron-stub.mjs')
