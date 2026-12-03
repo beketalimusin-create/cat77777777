@@ -17,7 +17,7 @@ interface State {
   flights: Flight[]
   render: { progress: number; label: string } | null
   toasts: Toast[]
-  panel: { kind: 'none' | 'agent' | 'settings' | 'new' | 'review' | 'youtube' | 'queue' | 'topics'; agent?: AgentId }
+  panel: { kind: 'none' | 'agent' | 'settings' | 'new' | 'review' | 'youtube' | 'queue' | 'topics' | 'help'; agent?: AgentId; prefill?: string }
   balance: { total: number; used: number } | null
   update: { status: string; version?: string; progress?: number }
   yt: Record<string, { stage: string; progress?: number; url?: string; message?: string }>   // key: projectId:which

@@ -6,6 +6,7 @@ import { FeedPreview, CostCard, SocialPosts } from './Growth'
 import { LockButton, RedoBox } from './Redo'
 import { Radar } from './Radar'
 import { Learn } from './Learn'
+import { HelpPanel, GetHelp } from './Help'
 
 // ---------------- Sidebar ----------------
 export function Sidebar(): React.JSX.Element {
@@ -35,6 +36,7 @@ export function Sidebar(): React.JSX.Element {
       </div>
       <UpdateBanner />
       <TrialBanner />
+      <button className="btn btn-ghost" onClick={() => set({ panel: { kind: 'help' } })}>{t('? Help')}</button>
       <button className="btn btn-ghost" onClick={() => set({ panel: { kind: 'settings' } })}>{t('⚙ Settings')}</button>
     </aside>
   )
@@ -104,7 +106,7 @@ export function ProjectBar(): React.JSX.Element | null {
         <b>{p.name}</b>
         <small>{statusText(p)}</small>
       </div>
-      {errStage ? <div className="pbar-err">⚠ {tr(errStage.error)}</div> : null}
+      {errStage ? <div className="pbar-err">⚠ {tr(errStage.error)} <GetHelp /></div> : null}
       {p.resumeAt ? <div className="pbar-wait">⏰ {t('Free limit used up. Continues by itself at {time}', { time: whenText(p.resumeAt) })}</div> : null}
       <div className="pbar-actions">
         {p.status === 'review' ? <button className="btn btn-acc" onClick={() => set({ panel: { kind: 'review' } })}>{t('Review now')}</button> : null}
@@ -148,7 +150,7 @@ export function RightPanel(): React.JSX.Element | null {
   const p = useStore(currentProject)
   if (panel.kind === 'none') return p ? <LogPanel p={p} /> : null
   return (
-    <div className={`rpanel ${panel.kind === 'review' || panel.kind === 'new' || panel.kind === 'settings' || panel.kind === 'youtube' || panel.kind === 'queue' || panel.kind === 'topics' ? 'rpanel-wide' : ''}`}>
+    <div className={`rpanel ${panel.kind === 'review' || panel.kind === 'new' || panel.kind === 'settings' || panel.kind === 'youtube' || panel.kind === 'queue' || panel.kind === 'topics' || panel.kind === 'help' ? 'rpanel-wide' : ''}`}>
       <button className="close" onClick={() => set({ panel: { kind: 'none' } })}>×</button>
       {panel.kind === 'agent' && panel.agent ? <AgentPanel id={panel.agent} /> : null}
       {panel.kind === 'settings' ? <SettingsPanel /> : null}
@@ -157,6 +159,7 @@ export function RightPanel(): React.JSX.Element | null {
       {panel.kind === 'youtube' && p ? <YoutubePanel p={p} /> : null}
       {panel.kind === 'queue' ? <QueuePanel /> : null}
       {panel.kind === 'topics' ? <TopicsPanel /> : null}
+      {panel.kind === 'help' ? <HelpPanel /> : null}
     </div>
   )
 }
@@ -1303,6 +1306,7 @@ export function SettingsPanel(): React.JSX.Element {
         <p className="small muted">{t('Scripts and AI agents can queue videos: SmartestCatAI.exe --make "topic" --minutes 6 --language English --shorts 2. Give your agent the skill file so it knows how to run the app and where the finished files are.')}</p>
         <div className="row-tight"><button className="btn btn-s" onClick={() => void call('agentSkill:show')}>{t('Show the skill file')}</button></div>
       </div>
+      <label className="check"><input type="checkbox" checked={s.errorReports === 'on'} onChange={(e) => void save({ errorReports: e.target.checked ? 'on' : 'off' })} /> {t('Send error reports to the developer (the error, the app version and the log, without your keys, topics or files)')}</label>
       <label className="check"><input type="checkbox" checked={s.stockVideo} onChange={(e) => void save({ stockVideo: e.target.checked })} /> {t('Stock video clips from Pexels and Pixabay for timeless shots (sea, sky, fire, landscapes); never for specific people or events. Needs a Pexels or Pixabay key and a team that can see pictures.')}</label>
       <label className="field">
         <span>{t('Projects folder')}</span>
@@ -1535,6 +1539,7 @@ export function Wizard(): React.JSX.Element {
               <li>{t('You use your own AI provider key (OpenRouter, OpenAI, Claude, Gemini and others) and pay only for what you use (typically under $1 per video, plus voice).')}</li>
               <li>{t('Images come from free archives with their licences; AI illustrations are always labelled.')}</li>
               <li>{t('The team never invents facts on purpose, but you are responsible for what you publish. Check the script and sources.')}</li>
+              <li>{t('If something goes wrong, the app asks once whether to send error reports to the developer. They never contain your keys, topics or files.')}</li>
             </ul>
             <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> {t('I accept the licence agreement and understand that I am responsible for the content I publish.')}</label>
             <button className="btn btn-acc btn-big" disabled={!agree} onClick={next}>{t('Continue')}</button>
@@ -1642,5 +1647,5 @@ function WizardAI({ onDone }: { onDone: () => void }): React.JSX.Element {
 // ---------------- Toasts ----------------
 export function Toasts(): React.JSX.Element {
   const toasts = useStore((s) => s.toasts)
-  return <div className="toasts">{toasts.map((x) => <div key={x.id} className={`toast toast-${x.level}`}>{x.text}</div>)}</div>
+  return <div className="toasts">{toasts.map((x) => <div key={x.id} className={`toast toast-${x.level}`}>{x.text}{x.level === 'error' ? <> <GetHelp /></> : null}</div>)}</div>
 }
