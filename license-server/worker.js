@@ -9,7 +9,7 @@
 const VALID = ['active', 'trialing', 'completed']
 const API = 'https://api.whop.com/api/v1'
 
-import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage } from './lib.js'
+import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText } from './lib.js'
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -115,6 +115,82 @@ async function keyRoute(req, env, exp, reset) {
   return html(keyPage({ kind: 'key', key, bound: !!(m.metadata && m.metadata.hwid), exp }))
 }
 
+// Support (R2 bucket SUPPORT): a buyer's message or an error report from the app.
+//   POST /support  -> { ok: true } | 400 bad_request | 413 too big | 429 limit
+// Stored as reports/<day>/<id>.json, then a GitHub issue (secret GITHUB_TOKEN, optional) and a Telegram ping
+// (secrets TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID). GitHub or Telegram failing never fails the request.
+const REPO = 'beketalimusin-create/cat77777777'
+const LIMIT_INSTALL = 10
+const LIMIT_IP = 30
+
+async function readJson(bucket, key) {
+  const o = await bucket.get(key)
+  if (!o) return null
+  try { return JSON.parse(await o.text()) } catch { return null }
+}
+
+async function github(env, path, body) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.GITHUB_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'smartest-cat-support', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
+  })
+  if (!r.ok) throw new Error('github ' + r.status)
+  return r.json()
+}
+
+async function telegram(env, text) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return
+  await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text, disable_web_page_preview: true }), signal: AbortSignal.timeout(15000),
+  })
+}
+
+async function supportRoute(req, env) {
+  if (!env.SUPPORT) return json({ ok: false, reason: 'not_configured' }, 500)
+  const raw = await req.text()
+  if (new TextEncoder().encode(raw).length > 65536) return json({ ok: false, reason: 'too_big' }, 413)
+  let body
+  try { body = JSON.parse(raw) } catch { return json({ ok: false, reason: 'bad_request' }, 400) }
+  const v = validateReport(body)
+  if (!v.ok) return json({ ok: false, reason: 'bad_request' }, 400)
+  const r = v.report
+  const now = new Date()
+  const day = now.toISOString().slice(0, 10)
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown'
+  const [ki, kp] = limitKeys(day, r.install, ip)
+  const [ni, np] = await Promise.all([readJson(env.SUPPORT, ki), readJson(env.SUPPORT, kp)])
+  if ((ni || 0) >= LIMIT_INSTALL || (np || 0) >= LIMIT_IP) return json({ ok: false, reason: 'limit' }, 429)
+  await Promise.all([env.SUPPORT.put(ki, String((ni || 0) + 1)), env.SUPPORT.put(kp, String((np || 0) + 1))])
+  await env.SUPPORT.put(`reports/${day}/${crypto.randomUUID()}.json`, JSON.stringify({ at: now.toISOString(), ...r }))
+
+  // errors: one issue per fingerprint, at most one "seen again" comment a day, Telegram only the first time
+  const fpKey = r.kind === 'error' ? `fp/${r.fp}` : ''
+  const known = fpKey ? await readJson(env.SUPPORT, fpKey) : null
+  let issueUrl = known ? known.url || '' : ''
+  let saved = false
+  if (env.GITHUB_TOKEN) {
+    try {
+      if (!known || !known.issue) {
+        const labels = [r.kind === 'message' ? 'support' : 'error-report']
+        const issue = await github(env, 'issues', { title: issueTitle(r), body: issueBody(r), labels })
+        issueUrl = issue.html_url
+        if (fpKey) { await env.SUPPORT.put(fpKey, JSON.stringify({ issue: issue.number, url: issueUrl, lastComment: day })); saved = true }
+      } else if (known.lastComment !== day) {
+        await github(env, `issues/${known.issue}/comments`, { body: seenComment(r) })
+        await env.SUPPORT.put(fpKey, JSON.stringify({ ...known, lastComment: day }))
+      }
+    } catch { /* the report is stored; GitHub can be caught up later */ }
+  }
+  // no GitHub (no token yet, or it failed): still remember the fingerprint, so Telegram is not pinged again
+  if (fpKey && !known && !saved) await env.SUPPORT.put(fpKey, JSON.stringify({ issue: 0, url: issueUrl, lastComment: day })).catch(() => {})
+  if (r.kind === 'message' || !known) {
+    try { await telegram(env, telegramText(r, issueUrl)) } catch { /* stored anyway */ }
+  }
+  return json({ ok: true })
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url)
@@ -129,6 +205,7 @@ export default {
         return file ? Response.redirect(`${url.origin}/updates/${encodeURIComponent(file)}`, 302) : json({ error: 'no release yet' }, 404)
       }
     }
+    if (req.method === 'POST' && url.pathname === '/support') return supportRoute(req, env)
     if (req.method !== 'POST' || url.pathname !== '/validate') return json({ error: 'not found' }, 404)
     if (!env.WHOP_API_KEY) return json({ valid: false, reason: 'not_configured' }, 500)
     let body

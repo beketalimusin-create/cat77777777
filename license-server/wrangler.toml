@@ -7,5 +7,10 @@ compatibility_date = "2026-11-01"
 binding = "RELEASES"
 bucket_name = "smartest-cat-releases"
 
+# support reports from the app (worker.js: POST /support): reports/, limits/, fp/
+[[r2_buckets]]
+binding = "SUPPORT"
+bucket_name = "smartest-cat-support"
+
 [vars]
 WHOP_APP_ID = "app_O0jVfizuIWsPBy"
