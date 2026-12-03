@@ -447,12 +447,14 @@ function ProvidersBox(): React.JSX.Element {
                 {p.id === 'custom' ? <input placeholder="http://localhost:8000/v1" value={baseUrl} onChange={(e) => setBase(e.target.value)} /> : null}
                 {!p.noKey || p.id === 'custom' ? (
                   <input type="password" placeholder={p.id === 'custom' ? t('API key (if the server needs one)') : t('API key')} value={key} onChange={(e) => setKey(e.target.value)} />
+                ) : p.builtIn ? (
+                  <p className="small muted">{t('Built into the app, no key needed. Its voice downloads by itself the first time it speaks.')}</p>
                 ) : (
                   <p className="small muted">{t('Runs on this computer, no key needed. Install it, download a model in it and keep it running.')}</p>
                 )}
                 {msg ? <p className="small">{msg}</p> : null}
                 <div className="row-tight">
-                  {p.keyUrl ? <a className="small" onClick={() => void call('openExternal', p.keyUrl)}>{p.noKey ? t('Download') : t('Get a key')}</a> : null}
+                  {p.keyUrl && !p.builtIn ? <a className="small" onClick={() => void call('openExternal', p.keyUrl)}>{p.noKey ? t('Download') : t('Get a key')}</a> : null}
                   <span style={{ flex: 1 }} />
                   {st?.hasKey && !p.noKey ? <button className="btn btn-s" onClick={() => void call<Settings>('settings:set', { providerKey: { id: p.id, key: '' } }).then((x) => set({ settings: x }))}>{t('Remove key')}</button> : null}
                   <button className="btn btn-s" disabled={busy || (!p.noKey && !key)} onClick={() => void connect(p)}>{p.noKey && p.id !== 'custom' ? t('Check') : t('Check and save')}</button>
@@ -1613,7 +1615,7 @@ function WizardAI({ onDone }: { onDone: () => void }): React.JSX.Element {
       <label className="field">
         <span>{t('Provider')}</span>
         <select value={pid} onChange={(e) => (setPid(e.target.value), setMsg(''), setKey(''))}>
-          {provs.filter((x) => x.id !== 'custom').map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === 'openrouter' ? ' · ' + t('recommended') : ''}</option>)}
+          {provs.filter((x) => x.id !== 'custom' && !x.builtIn).map((x) => <option key={x.id} value={x.id}>{x.name}{x.id === 'openrouter' ? ' · ' + t('recommended') : ''}</option>)}
         </select>
       </label>
       {pid === 'openrouter' ? (

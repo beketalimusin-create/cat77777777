@@ -115,6 +115,7 @@ const de: Locale = {
     'AI providers': 'KI-Anbieter', Narrator: 'Sprecher', Other: 'Sonstiges', Text: 'Text', Vision: 'Bilderkennung', 'Web search': 'Websuche', Images: 'Bilder',
     'not connected': 'nicht verbunden', 'not set': 'nicht eingerichtet', 'on this computer': 'auf diesem Computer', 'API key': 'API-Schlüssel',
     'API key (if the server needs one)': 'API-Schlüssel (falls der Server einen braucht)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} ist in die App eingebaut. Die Stimme lädt sich beim ersten Sprechen von selbst herunter.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'In die App eingebaut, kein Schlüssel nötig. Die Stimme lädt sich beim ersten Sprechen von selbst herunter.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'Läuft auf diesem Computer, kein Schlüssel nötig. Installiere es, lade darin ein Modell herunter und lass es laufen.',
     Download: 'Herunterladen', 'Get a key': 'Schlüssel holen', 'Remove key': 'Schlüssel entfernen', Check: 'Prüfen', 'Use for the whole team': 'Für das ganze Team nutzen',
     '{n} agents now use {p}.': '{n} Agenten nutzen jetzt {p}.', 'Team models reset to defaults': 'Teammodelle auf Standard zurückgesetzt',

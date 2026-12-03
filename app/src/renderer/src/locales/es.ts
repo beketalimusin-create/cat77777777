@@ -115,6 +115,7 @@ const es: Locale = {
     'AI providers': 'Proveedores de IA', Narrator: 'Narrador', Other: 'Otros', Text: 'Texto', Vision: 'Visión', 'Web search': 'Búsqueda web', Images: 'Imágenes',
     'not connected': 'no conectado', 'not set': 'sin configurar', 'on this computer': 'en este ordenador', 'API key': 'Clave API',
     'API key (if the server needs one)': 'Clave API (si el servidor la pide)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} viene integrado en la app. La voz se descarga sola la primera vez que habla.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'Integrado en la app, no necesita clave. La voz se descarga sola la primera vez que habla.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'Funciona en este ordenador, sin clave. Instálalo, descarga un modelo y mantenlo abierto.',
     Download: 'Descargar', 'Get a key': 'Obtener clave', 'Remove key': 'Quitar clave', Check: 'Comprobar', 'Use for the whole team': 'Usar para todo el equipo',
     '{n} agents now use {p}.': '{n} agentes usan ahora {p}.', 'Team models reset to defaults': 'Modelos del equipo restablecidos',

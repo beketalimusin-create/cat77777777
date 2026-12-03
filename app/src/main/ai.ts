@@ -23,7 +23,8 @@ export const PROVIDERS: Provider[] = [
   { id: 'ollama', name: 'Ollama (local)', base: 'http://localhost:11434/v1', keyUrl: 'https://ollama.com/download', noKey: true, caps: ['text', 'vision'] },
   { id: 'lmstudio', name: 'LM Studio (local)', base: 'http://localhost:1234/v1', keyUrl: 'https://lmstudio.ai', noKey: true, caps: ['text', 'vision'] },
   { id: 'custom', name: 'Custom server', base: '', keyUrl: '', noKey: true, caps: ['text', 'vision'] },
-  { id: 'piper', name: 'Piper (free voice on this computer)', base: '', keyUrl: 'https://github.com/rhasspy/piper', noKey: true, caps: ['speech'] },
+  // Built into the app (engine and voice download by themselves on first use): nothing to install, connect or check.
+  { id: 'piper', name: 'Piper (free voice on this computer)', base: '', keyUrl: 'https://github.com/rhasspy/piper', noKey: true, builtIn: true, caps: ['speech'] },
 ]
 export const providerList = (): ProviderInfo[] => PROVIDERS.map(({ base: _b, ...p }) => p)
 
@@ -450,6 +451,7 @@ export async function balance(): Promise<{ total: number; used: number } | null>
 export async function checkKey(key: string, provider = 'openrouter'): Promise<{ ok: boolean; message: string }> {
   const p = PROVIDERS.find((x) => x.id === provider) ?? PROVIDERS[0]
   const k = key.trim()
+  if (p.builtIn) return { ok: true, message: fill('{name} is built into the app. Its voice downloads by itself the first time it speaks.', { name: p.name }) }
   try {
     let r: Response
     if (p.id === 'openrouter') r = await fetch(p.base + '/key', { headers: { Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(SHORT_MS) })

@@ -223,6 +223,22 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.ok(cap.log.length <= 8000 && cap.log.endsWith('LAST')); assert.ok(cap.turns.map((t) => t.text).join('').length <= 12000); assert.ok(cap.turns.at(-1).text.startsWith('19')); ok('Maya question stays small: log 8 KB, history 12 KB')
 }
 
+// ---------- ai.ts: Piper is built in, never a provider to "connect" (buyer report 3 Dec 2026) ----------
+{
+  // ai.ts reaches Electron through settings.ts: bundle it against a small stand-in (no app window needed)
+  const stub = path.join(tmp, 'electron-stub.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(tmp)}, isPackaged: false, getVersion: () => '0.0.0' }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const out = path.join(tmp, 'ai.mjs')
+  await build({ entryPoints: ['src/main/ai.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const A = await import(pathToFileURL(out).href)
+  const r = await A.checkKey('', 'piper')
+  assert.equal(r.ok, true, 'Piper check must pass: ' + r.message); ok('Piper check passes without a server or key')
+  const piper = A.providerList().find((p) => p.id === 'piper')
+  assert.equal(piper.builtIn, true); ok('Piper is marked built in (left out of the setup wizard)')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

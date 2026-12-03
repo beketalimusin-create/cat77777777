@@ -115,6 +115,7 @@ const ko: Locale = {
     'AI providers': 'AI 제공자', Narrator: '내레이터', Other: '기타', Text: '텍스트', Vision: '이미지 인식', 'Web search': '웹 검색', Images: '이미지',
     'not connected': '연결 안 됨', 'not set': '설정 안 됨', 'on this computer': '이 컴퓨터에서', 'API key': 'API 키',
     'API key (if the server needs one)': 'API 키(서버가 요구하는 경우)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name}은(는) 앱에 내장되어 있습니다. 음성은 처음 말할 때 자동으로 내려받습니다.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': '앱에 내장되어 있어 키가 필요 없습니다. 음성은 처음 말할 때 자동으로 내려받습니다.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': '이 컴퓨터에서 실행되며 키가 필요 없습니다. 설치하고 모델을 내려받은 뒤 계속 실행해 두세요.',
     Download: '다운로드', 'Get a key': '키 받기', 'Remove key': '키 삭제', Check: '확인', 'Use for the whole team': '팀 전체에 사용',
     '{n} agents now use {p}.': '이제 에이전트 {n}명이 {p}을(를) 사용합니다.', 'Team models reset to defaults': '팀 모델을 기본값으로 되돌렸습니다',

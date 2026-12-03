@@ -174,7 +174,7 @@ export interface Brand {
 
 export interface ModelInfo { id: string; name: string; promptUsd: number; completionUsd: number; context: number; vision: boolean; outputs: string[]; voices?: string[] }
 export type Cap = 'text' | 'vision' | 'search' | 'image' | 'speech'
-export interface ProviderInfo { id: string; name: string; keyUrl: string; noKey?: boolean; caps: Cap[] }
+export interface ProviderInfo { id: string; name: string; keyUrl: string; noKey?: boolean; builtIn?: boolean; caps: Cap[] }
 export interface VoiceInfo { id: string; name: string }
 
 export interface Settings {

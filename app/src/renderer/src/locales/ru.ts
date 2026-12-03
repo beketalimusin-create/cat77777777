@@ -120,6 +120,7 @@ const ru: Locale = {
     'AI providers': 'ИИ-провайдеры', Narrator: 'Диктор', Other: 'Прочее', Text: 'Текст', Vision: 'Зрение', 'Web search': 'Поиск в интернете', Images: 'Картинки',
     'not connected': 'не подключён', 'not set': 'не задан', 'on this computer': 'на этом компьютере', 'API key': 'API-ключ',
     'API key (if the server needs one)': 'API-ключ (если сервер его требует)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} встроен в программу. Голос скачается сам при первой озвучке.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'Встроен в программу, ключ не нужен. Голос скачается сам при первой озвучке.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'Работает на этом компьютере, ключ не нужен. Установите программу, скачайте в ней модель и держите её запущенной.',
     Download: 'Скачать', 'Get a key': 'Получить ключ', 'Remove key': 'Удалить ключ', Check: 'Проверить', 'Use for the whole team': 'Отдать всей команде',
     '{n} agents now use {p}.': 'Агентов на {p}: {n}.', 'Team models reset to defaults': 'Модели команды сброшены по умолчанию',

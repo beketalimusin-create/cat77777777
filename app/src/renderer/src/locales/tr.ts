@@ -115,6 +115,7 @@ const tr: Locale = {
     'AI providers': 'Yapay zekâ sağlayıcıları', Narrator: 'Seslendirmen', Other: 'Diğer', Text: 'Metin', Vision: 'Görme', 'Web search': 'Web araması', Images: 'Görseller',
     'not connected': 'bağlı değil', 'not set': 'ayarlanmadı', 'on this computer': 'bu bilgisayarda', 'API key': 'API anahtarı',
     'API key (if the server needs one)': 'API anahtarı (sunucu istiyorsa)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} uygulamanın içinde. Ses, ilk konuştuğunda kendiliğinden indirilir.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'Uygulamanın içinde, anahtar gerekmez. Ses, ilk konuştuğunda kendiliğinden indirilir.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'Bu bilgisayarda çalışır, anahtar gerekmez. Kur, içinde bir model indir ve açık tut.',
     Download: 'İndir', 'Get a key': 'Anahtar al', 'Remove key': 'Anahtarı kaldır', Check: 'Kontrol et', 'Use for the whole team': 'Tüm ekip için kullan',
     '{n} agents now use {p}.': 'Artık {n} ajan {p} kullanıyor.', 'Team models reset to defaults': 'Ekip modelleri varsayılana döndü',

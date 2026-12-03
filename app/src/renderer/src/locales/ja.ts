@@ -115,6 +115,7 @@ const ja: Locale = {
     'AI providers': 'AI プロバイダー', Narrator: 'ナレーター', Other: 'その他', Text: 'テキスト', Vision: '画像認識', 'Web search': 'ウェブ検索', Images: '画像',
     'not connected': '未接続', 'not set': '未設定', 'on this computer': 'このパソコン上', 'API key': 'API キー',
     'API key (if the server needs one)': 'API キー（サーバーが必要とする場合）',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} はアプリに組み込まれています。音声は最初に話すときに自動でダウンロードされます。', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'アプリに組み込み済みで、キーは不要です。音声は最初に話すときに自動でダウンロードされます。',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'このパソコンで動作し、キーは不要です。インストールしてモデルをダウンロードし、起動したままにしてください。',
     Download: 'ダウンロード', 'Get a key': 'キーを取得', 'Remove key': 'キーを削除', Check: '確認', 'Use for the whole team': 'チーム全員に使う',
     '{n} agents now use {p}.': '{n} 人のエージェントが {p} を使うようになりました。', 'Team models reset to defaults': 'チームのモデルを既定に戻しました',

@@ -115,6 +115,7 @@ const id: Locale = {
     'AI providers': 'Penyedia AI', Narrator: 'Narator', Other: 'Lainnya', Text: 'Teks', Vision: 'Penglihatan', 'Web search': 'Pencarian web', Images: 'Gambar',
     'not connected': 'belum terhubung', 'not set': 'belum diatur', 'on this computer': 'di komputer ini', 'API key': 'Kunci API',
     'API key (if the server needs one)': 'Kunci API (jika server memintanya)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} sudah ada di dalam aplikasi. Suaranya terunduh sendiri saat pertama kali berbicara.', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'Sudah ada di dalam aplikasi, tanpa kunci. Suaranya terunduh sendiri saat pertama kali berbicara.',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'Berjalan di komputer ini, tanpa kunci. Pasang, unduh model di dalamnya, dan biarkan tetap berjalan.',
     Download: 'Unduh', 'Get a key': 'Dapatkan kunci', 'Remove key': 'Hapus kunci', Check: 'Periksa', 'Use for the whole team': 'Pakai untuk seluruh tim',
     '{n} agents now use {p}.': '{n} agen sekarang memakai {p}.', 'Team models reset to defaults': 'Model tim dikembalikan ke bawaan',

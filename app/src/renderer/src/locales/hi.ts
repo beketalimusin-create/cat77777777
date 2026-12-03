@@ -115,6 +115,7 @@ const hi: Locale = {
     'AI providers': 'AI प्रदाता', Narrator: 'नैरेटर', Other: 'अन्य', Text: 'टेक्स्ट', Vision: 'दृष्टि', 'Web search': 'वेब खोज', Images: 'तस्वीरें',
     'not connected': 'जुड़ा नहीं', 'not set': 'सेट नहीं', 'on this computer': 'इस कंप्यूटर पर', 'API key': 'API कुंजी',
     'API key (if the server needs one)': 'API कुंजी (अगर सर्वर माँगे)',
+    '{name} is built into the app. Its voice downloads by itself the first time it speaks.': '{name} ऐप में पहले से है। आवाज़ पहली बार बोलते समय अपने आप डाउनलोड हो जाती है।', 'Built into the app, no key needed. Its voice downloads by itself the first time it speaks.': 'ऐप में पहले से है, कुंजी की ज़रूरत नहीं। आवाज़ पहली बार बोलते समय अपने आप डाउनलोड हो जाती है।',
     'Runs on this computer, no key needed. Install it, download a model in it and keep it running.': 'इसी कंप्यूटर पर चलता है, कुंजी की ज़रूरत नहीं। इसे इंस्टॉल करें, इसमें मॉडल डाउनलोड करें और चालू रखें।',
     Download: 'डाउनलोड करें', 'Get a key': 'कुंजी पाएँ', 'Remove key': 'कुंजी हटाएँ', Check: 'जाँचें', 'Use for the whole team': 'पूरी टीम के लिए इस्तेमाल करें',
     '{n} agents now use {p}.': 'अब {n} एजेंट {p} इस्तेमाल करते हैं।', 'Team models reset to defaults': 'टीम के मॉडल डिफ़ॉल्ट पर लौटाए गए',
