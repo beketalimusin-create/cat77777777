@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { AgentId, Brand, RadarChannel, Settings } from '../shared/types'
+import type { AgentId, Brand, ChannelLessons, RadarChannel, Settings } from '../shared/types'
 import { LICENSE_ENDPOINT, YT_CLIENT_ID, YT_VERIFIED } from './config'
 
 // Settings live in userData/settings.json. Secrets (OpenRouter key, Pexels key, licence key) are stored
@@ -27,10 +27,11 @@ interface Stored {
   uiLang?: string
   providerKeys?: Record<string, string>   // encrypted API keys of other providers (OpenRouter keeps keyEnc)
   customBase?: string
-  yt?: { refreshEnc?: string; channel?: string; clientId?: string; clientSecretEnc?: string }
+  yt?: { refreshEnc?: string; channel?: string; clientId?: string; clientSecretEnc?: string; analytics?: boolean }
   brand?: Partial<Brand>
   ytApiEnc?: string                 // paid: YouTube Data API key for the topic radar
   radar?: RadarChannel[]            // paid: competitor channels the radar watches
+  lessons?: ChannelLessons          // paid: what worked on the buyer's own channel
 }
 
 // Channel look: off by default, so a video looks the same as before until the buyer sets it up.
@@ -117,6 +118,10 @@ export const getCustomBase = (): string => load().customBase || ''
 export const getPexelsKey = (): string => dec(load().pexelsEnc)
 export const getYtApiKey = (): string => dec(load().ytApiEnc)
 export const getRadar = (): RadarChannel[] => load().radar ?? []
+export const getLessons = (): ChannelLessons | undefined => load().lessons
+export function setLessons(l: ChannelLessons | undefined): void {
+  save({ ...load(), lessons: l })
+}
 export function setRadar(list: RadarChannel[]): void {
   save({ ...load(), radar: list.slice(0, 20) })
 }
@@ -146,6 +151,7 @@ export function publicSettings(): Settings {
     language: s.language,
     pexelsKeySet: !!s.pexelsEnc,
     radar: { keySet: !!s.ytApiEnc, channels: s.radar ?? [] },
+    lessons: s.lessons,
     pixabayKeySet: !!s.pixabayEnc,
     stockVideo: s.stockVideo !== false,
     projectsDir: projectsDir(),
@@ -153,7 +159,7 @@ export function publicSettings(): Settings {
     license: { status: licenseState().status, keyHint: s.license.keyHint, checkedAt: licenseState().checkedAt },
     trial: { available: !!LICENSE_ENDPOINT && licenseState().status !== 'valid' && !s.trialProjectId, projectId: s.trialProjectId },
     uiLang: s.uiLang ?? installLang(),
-    youtube: { connected: !!s.yt?.refreshEnc, channel: s.yt?.channel, ownClient: !!s.yt?.clientId, builtInClient: !!YT_CLIENT_ID, verified: YT_VERIFIED },
+    youtube: { connected: !!s.yt?.refreshEnc, channel: s.yt?.channel, ownClient: !!s.yt?.clientId, builtInClient: !!YT_CLIENT_ID, verified: YT_VERIFIED, analytics: !!s.yt?.refreshEnc && !!s.yt?.analytics },
     brand: getBrand(),
     social: { keySet: !!s.uploadPostEnc, user: s.uploadPostUser || '' },
   }
@@ -181,15 +187,16 @@ export function setTrialProject(id: string): void {
 }
 
 // YouTube: refresh token and the buyer's own OAuth client (optional) are stored encrypted
-export function ytGet(): { refresh: string; channel?: string; clientId?: string; clientSecret?: string } {
+export function ytGet(): { refresh: string; channel?: string; clientId?: string; clientSecret?: string; analytics?: boolean } {
   const y = load().yt ?? {}
-  return { refresh: dec(y.refreshEnc), channel: y.channel, clientId: y.clientId, clientSecret: dec(y.clientSecretEnc) }
+  return { refresh: dec(y.refreshEnc), channel: y.channel, clientId: y.clientId, clientSecret: dec(y.clientSecretEnc), analytics: !!y.analytics }
 }
-export function ytSet(patch: { refresh?: string | null; channel?: string | null; clientId?: string | null; clientSecret?: string | null }): void {
+export function ytSet(patch: { refresh?: string | null; channel?: string | null; clientId?: string | null; clientSecret?: string | null; analytics?: boolean }): void {
   const s = { ...load() }
   const y = { ...(s.yt ?? {}) }
   if (patch.refresh !== undefined) y.refreshEnc = patch.refresh ? enc(patch.refresh) : undefined
   if (patch.channel !== undefined) y.channel = patch.channel ?? undefined
+  if (patch.analytics !== undefined) y.analytics = patch.analytics || undefined
   if (patch.clientId !== undefined) y.clientId = patch.clientId?.trim() || undefined
   if (patch.clientSecret !== undefined) y.clientSecretEnc = patch.clientSecret ? enc(patch.clientSecret.trim()) : undefined
   s.yt = y

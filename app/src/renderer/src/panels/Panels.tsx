@@ -5,6 +5,7 @@ import { t, tr, roleOf, descOf, stageTitle, LANGS } from '../i18n'
 import { FeedPreview, CostCard, SocialPosts } from './Growth'
 import { LockButton, RedoBox } from './Redo'
 import { Radar } from './Radar'
+import { Learn } from './Learn'
 
 // ---------------- Sidebar ----------------
 export function Sidebar(): React.JSX.Element {
@@ -773,6 +774,7 @@ function TopicsPanel(): React.JSX.Element {
         </details>
       ) : null}
       {paid ? <Radar language={language} /> : null}
+      {paid ? <Learn /> : null}
       {pick.length ? <div className="row-end sticky"><button className="btn btn-acc" onClick={() => void queueThem()}>{t('Add {n} to the queue', { n: pick.length })}</button></div> : null}
     </div>
   )

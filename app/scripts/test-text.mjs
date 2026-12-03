@@ -165,6 +165,22 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   ok('outliers: 3x the channel median; Shorts, videos under 3 days and channels with under 5 videos are left out')
 }
 
+// ---------- learn.ts ----------
+{
+  const Ln = await load('src/main/learn.ts')
+  const now = Date.parse('2026-12-03T00:00:00Z'), day = 86400000
+  const v = (title, views, min, age, avgPct) => ({ id: title, title, views, published: now - age * day, seconds: min * 60, avgPct })
+  const stats = [v('Ten minute hit', 20000, 10, 10, 52), v('Ten minute ok', 3000, 9, 30, 41), v('Long one', 2000, 25, 20, 30), v('Long two', 1000, 22, 10, 28),
+    v('Short form', 99999, 0.5, 5), v('Brand new', 5000, 10, 1), v('Five min', 500, 5, 50, 45), v('Five min b', 250, 6, 50, 40)]
+  const l = Ln.channelLessons(stats, now)
+  assert.equal(l.videos, 6); assert.equal(l.analytics, true); ok('Shorts and videos under 3 days are left out')
+  assert.equal(l.best[0].title, 'Ten minute hit'); assert.equal(l.best[0].perDay, 2000); assert.equal(l.worst[0].title, 'Five min b'); ok('best and weakest by views a day')
+  const b = Object.fromEntries(l.buckets.map((x) => [x.label, x]))
+  assert.equal(b['8-12 min'].videos, 2); assert.equal(b['8-12 min'].perDay, 1050); assert.equal(b['8-12 min'].avgPct, 46.5); assert.equal(b['20+ min'].videos, 2); assert.equal(b['12-20 min'], undefined); ok('length buckets: median views a day and share watched')
+  assert.match(l.text, /8-12 min: 2 videos, median 1050 views a day, 46.5% watched/); assert.match(l.text, /"Ten minute hit" \(2000, 52% watched\)/); ok('summary text for Maya')
+  assert.equal(Ln.channelLessons(stats.slice(0, 2), now).text, ''); ok('too few videos: no summary')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

@@ -2,15 +2,18 @@ import { shell, nativeImage } from 'electron'
 import http from 'node:http'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
-import type { EngineEvent } from '../shared/types'
+import type { ChannelVideoStat, EngineEvent } from '../shared/types'
 import { YT_CLIENT_ID, YT_CLIENT_SECRET } from './config'
 import { ytGet, ytSet } from './settings'
+import { isoSeconds } from './radar'
 
 // Upload to the buyer's YouTube channel with the YouTube Data API v3.
 // Sign-in: OAuth 2.0 for desktop apps (browser + loopback redirect + PKCE). Only the refresh token is kept, encrypted.
 // The OAuth client is the seller's (resources/release.json) or the buyer's own (Settings), the latter for buyers who
 // want their own quota. Scopes: upload + read the channel name.
 const SCOPES = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly'
+// Paid option (learn from your channel): watch time and retention need the read-only YouTube Analytics scope too.
+const ANALYTICS = 'https://www.googleapis.com/auth/yt-analytics.readonly'
 const CHUNK = 8 * 1024 * 1024
 
 export class YtError extends Error {}
@@ -52,7 +55,7 @@ async function channelName(): Promise<string> {
 }
 
 // Opens the browser for Google sign-in and waits for the redirect to a one-shot local server.
-export async function connect(): Promise<{ channel: string }> {
+export async function connect(withAnalytics = false): Promise<{ channel: string }> {
   const c = client()
   const verifier = b64url(crypto.randomBytes(48))
   const challenge = b64url(crypto.createHash('sha256').update(verifier).digest())
@@ -74,7 +77,7 @@ export async function connect(): Promise<{ channel: string }> {
     srv.listen(0, '127.0.0.1', () => {
       port = (srv.address() as any).port
       const q = new URLSearchParams({
-        client_id: c.id, redirect_uri: `http://127.0.0.1:${port}`, response_type: 'code', scope: SCOPES, state,
+        client_id: c.id, redirect_uri: `http://127.0.0.1:${port}`, response_type: 'code', scope: withAnalytics ? `${SCOPES} ${ANALYTICS}` : SCOPES, state,
         code_challenge: challenge, code_challenge_method: 'S256', access_type: 'offline', prompt: 'consent',
       })
       void shell.openExternal('https://accounts.google.com/o/oauth2/v2/auth?' + q.toString())
@@ -82,7 +85,8 @@ export async function connect(): Promise<{ channel: string }> {
   })
   const j = await tokenRequest({ client_id: c.id, ...(c.secret ? { client_secret: c.secret } : {}), code, code_verifier: verifier, redirect_uri: redirect, grant_type: 'authorization_code' })
   if (!j.refresh_token) throw new YtError('Google did not give long-term access. Remove the app at myaccount.google.com/permissions and connect again.')
-  ytSet({ refresh: j.refresh_token })
+  // Google says which scopes it really granted (the person can untick the analytics one).
+  ytSet({ refresh: j.refresh_token, analytics: String(j.scope ?? '').includes(ANALYTICS) })
   access = { token: j.access_token, until: Date.now() + (j.expires_in ?? 3600) * 1000 }
   const channel = await channelName().catch(() => 'your channel')
   ytSet({ channel })
@@ -92,12 +96,12 @@ export async function connect(): Promise<{ channel: string }> {
 export function disconnect(): void {
   const { refresh } = ytGet()
   if (refresh) void fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(refresh), { method: 'POST' }).catch(() => {})
-  ytSet({ refresh: null, channel: null })
+  ytSet({ refresh: null, channel: null, analytics: false })
   access = null
 }
 
 export function setOwnClient(id: string, secret: string): void {
-  ytSet({ clientId: id || null, clientSecret: secret || null, refresh: null, channel: null })
+  ytSet({ clientId: id || null, clientSecret: secret || null, refresh: null, channel: null, analytics: false })
   access = null
 }
 
@@ -237,3 +241,38 @@ export async function setThumbnail(videoId: string, png: string): Promise<string
 }
 
 export type Emit = (e: EngineEvent) => void
+
+// ---------- learn from your channel (paid) ----------
+async function getJson(url: string): Promise<{ ok: boolean; status: number; body: any }> {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + (await accessToken()) }, signal: AbortSignal.timeout(30_000) })
+  return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }
+}
+
+// The newest 50 uploads of the connected channel with views and length (Data API, already granted), plus
+// average view duration and the share watched when the analytics permission was given.
+export async function myVideoStats(): Promise<{ stats: ChannelVideoStat[]; analytics: boolean }> {
+  const ch = await getJson('https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true')
+  if (ch.status === 401) throw new YtError('YouTube access expired. Connect your channel again.')
+  const uploads = ch.body?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads
+  if (!uploads) throw new YtError('This Google account has no YouTube channel yet. Create one at youtube.com, then try again.')
+  const list = await getJson(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`)
+  const ids: string[] = (list.body?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean)
+  if (!ids.length) return { stats: [], analytics: false }
+  const v = await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(',')}`)
+  const stats: ChannelVideoStat[] = (v.body?.items ?? []).map((x: any) => ({
+    id: String(x.id), title: String(x.snippet?.title ?? ''), views: Number(x.statistics?.viewCount ?? 0),
+    published: Date.parse(x.snippet?.publishedAt ?? '') || 0, seconds: isoSeconds(x.contentDetails?.duration ?? ''),
+  }))
+  if (!ytGet().analytics) return { stats, analytics: false }
+  const today = new Date().toISOString().slice(0, 10)
+  const q = new URLSearchParams({ ids: 'channel==MINE', startDate: '2006-01-01', endDate: today, metrics: 'views,averageViewDuration,averageViewPercentage', dimensions: 'video', sort: '-views', maxResults: '200' })
+  const a = await getJson('https://youtubeanalytics.googleapis.com/v2/reports?' + q.toString())
+  // No access (permission removed, API not enabled for an own client): the views alone still teach something.
+  if (!a.ok) return { stats, analytics: false }
+  const rows = new Map<string, [number, number]>((a.body?.rows ?? []).map((r: any[]) => [String(r[0]), [Number(r[2]), Number(r[3])]] as [string, [number, number]]))
+  for (const s of stats) {
+    const r = rows.get(s.id)
+    if (r) Object.assign(s, { avgSec: Math.round(r[0]), avgPct: Math.round(r[1] * 10) / 10 })
+  }
+  return { stats, analytics: true }
+}

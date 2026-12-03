@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource, SceneType } from '../shared/types'
 import { AGENTS, PROMPTS, agent } from './agents'
 import { chatJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
-import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand } from './settings'
+import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand, getLessons } from './settings'
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
@@ -580,7 +580,10 @@ export class Engine {
     if (id === 'angles') {
       const main = await this.mainSource(p)
       const fromPage = main ? `\n\nMain source: the video is built on this page. Propose angles this page supports.\n${main.title} (${main.url})\n${main.text.slice(0, 6000)}` : ''
-      const r = await this.ask(p, 'producer', id, PROMPTS.angles, `Topic: ${b.topic}\nAudience: ${b.audience}\nTone: ${b.tone}\nLength: about ${b.minutes} minutes\nNarration language: ${b.language}${fromPage}`, (v) => {
+      // Paid: what worked on the buyer's own channel (Find topics → Learn from my channel).
+      const lessons = getLessons()
+      const learned = this.paidProject(p) && lessons?.use && lessons.text ? `\n\n${lessons.text.slice(0, 3000)}` : ''
+      const r = await this.ask(p, 'producer', id, PROMPTS.angles, `Topic: ${b.topic}\nAudience: ${b.audience}\nTone: ${b.tone}\nLength: about ${b.minutes} minutes\nNarration language: ${b.language}${fromPage}${learned}`, (v) => {
         if (!Array.isArray(v.angles) || v.angles.length < 2) throw new Error('need 3 angles')
         return v.angles.slice(0, 3).map((a: any) => ({ title: String(a.title), angle: String(a.angle), why: String(a.why ?? '') })) as Angle[]
       }, { label: 'Thinking of angles' })

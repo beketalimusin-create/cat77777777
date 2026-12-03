@@ -194,11 +194,16 @@ export interface Settings {
   license: { status: 'dev' | 'valid' | 'invalid' | 'none'; keyHint: string; checkedAt: number }
   trial: { available: boolean; projectId?: string }   // free trial: one short video with a watermark
   uiLang: string                  // 'en', 'ru', 'es', ... (default 'en')
-  youtube: { connected: boolean; channel?: string; ownClient: boolean; builtInClient: boolean; verified: boolean }
+  youtube: { connected: boolean; channel?: string; ownClient: boolean; builtInClient: boolean; verified: boolean; analytics: boolean }
   brand: Brand
   social: { keySet: boolean; user: string }   // Upload-Post (TikTok, Instagram)
   radar: { keySet: boolean; channels: RadarChannel[] }   // paid: topic radar (YouTube Data API key, competitor channels)
+  lessons?: ChannelLessons   // paid: what worked on the buyer's own channel
 }
+
+export interface ChannelVideoStat { id: string; title: string; views: number; published: number; seconds: number; avgSec?: number; avgPct?: number }
+type LessonVideo = { title: string; perDay: number; avgPct?: number }
+export interface ChannelLessons { at: number; videos: number; analytics: boolean; buckets: { label: string; videos: number; perDay: number; avgPct?: number }[]; best: LessonVideo[]; worst: LessonVideo[]; avgPct?: number; text: string; use: boolean }
 
 export interface RadarChannel { id: string; title: string; thumb: string; uploads: string }
 export interface RadarVideo { id: string; channelId: string; channel: string; title: string; views: number; published: number; seconds: number; thumb: string; ratio: number; median: number }

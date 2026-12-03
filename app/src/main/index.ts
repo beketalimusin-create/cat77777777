@@ -7,10 +7,11 @@ import icon from '../../resources/icon.png?asset'
 import type { EngineEvent, StageId } from '../shared/types'
 import { AGENTS } from './agents'
 import { Engine, STAGES, ONE_AT_A_TIME } from './engine'
-import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar } from './settings'
+import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar, getLessons, setLessons, ytGet } from './settings'
 import { resolveChannel, channelVideos, findOutliers, RadarError } from './radar'
+import { channelLessons } from './learn'
 import { initUpdater, installUpdate, updateState, checkForUpdates } from './updater'
-import { connect as ytConnect, disconnect as ytDisconnect, setOwnClient, uploadVideo, setThumbnail, type UploadMeta } from './youtube'
+import { connect as ytConnect, disconnect as ytDisconnect, setOwnClient, uploadVideo, setThumbnail, type UploadMeta, myVideoStats } from './youtube'
 import { listModels, balance, checkKey, voices, speech, presetFor, providerList, freeQuota, agentPlan, searchesWeb, isFreeModel, splitModel, chatJson } from './ai'
 import { estimateVideo, type AgentPlan } from './estimate'
 import { PRESETS, resolvePreset, activePreset, FREE_FALLBACKS } from './presets'
@@ -450,6 +451,27 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
     const all: Parameters<typeof findOutliers>[0] = []
     for (const ch of getRadar()) all.push(...(await radarSafe(() => channelVideos(ch, key))))
     return { videos: all.length, outliers: findOutliers(all).slice(0, 40) }
+  })
+  // Learn from your channel (paid): read the buyer's own uploads; Maya uses the summary for angles.
+  h('learn:allow', async () => {
+    await paidOnly()
+    await ytConnect(true)
+    return publicSettings()
+  })
+  h('learn:scan', async () => {
+    await paidOnly()
+    if (!ytGet().refresh) throw new FriendlyError('Connect your YouTube channel first (Settings → YouTube).')
+    const { stats } = await myVideoStats()
+    const l = channelLessons(stats)
+    if (l.videos < 3) throw new FriendlyError('Your channel needs at least 3 long videos older than 3 days to learn from.')
+    setLessons({ ...l, use: getLessons()?.use ?? true })
+    return publicSettings()
+  })
+  h('learn:use', async (on) => {
+    await paidOnly()
+    const l = getLessons()
+    if (l) setLessons({ ...l, use: !!on })
+    return publicSettings()
   })
   h('radar:idea', async (v: { title?: string; channel?: string; views?: number; median?: number }, language: string) => {
     await paidOnly()
