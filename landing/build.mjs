@@ -7,7 +7,7 @@ const LINKS = {
   site: process.env.SITE || 'https://thesmartestcat.com',
   buy_url: 'https://whop.com/smartcatalgo-com/the-smartest-cat',
   trial_url: 'https://smartest-cat-license.thesmartestcat.workers.dev/download',
-  ga_id: '', // Google Analytics measurement ID (G-XXXXXXX): empty means no analytics at all
+  ga_id: 'G-9ZEK2QW0HB', // Google Analytics measurement ID (G-XXXXXXX): empty means no analytics at all
   buy_url_google: '', // a Whop tracking link for visitors who came from a Google ad, so Whop shows Google's own sales
 }
 const strings = JSON.parse(readFileSync('i18n/strings.json', 'utf8'))
@@ -32,6 +32,11 @@ for (const lang of langs) {
   writeFileSync(`dist/${lang}/index.html`, html)
   if (lang === langs[0]) writeFileSync('dist/index.html', html) // the root shows the first language until translations exist
 }
+// search engines: everything open, the sitemap lists each language page with its alternates
+const day = new Date().toISOString().slice(0, 10)
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${LINKS.site}/sitemap.xml\n`)
+const alts = langs.map((l) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${LINKS.site}/${l}/"/>`).join('\n')
+writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${langs.map((l) => `  <url>\n    <loc>${LINKS.site}/${l}/</loc>\n    <lastmod>${day}</lastmod>\n${alts}\n  </url>`).join('\n')}\n</urlset>\n`)
 writeFileSync('dist/_headers', '/assets/*\n  Cache-Control: public, max-age=604800\n/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n')
 // the same cache rules for the Namecheap (LiteSpeed/Apache) hosting; _headers is Cloudflare-only
 const htCache = (age, extra = '') => `<IfModule mod_headers.c>\nHeader set Cache-Control "public, max-age=${age}${extra}"\n</IfModule>\n`

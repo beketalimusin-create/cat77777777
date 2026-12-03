@@ -16,7 +16,7 @@
 | Устройства | Mobile −100% на первые 2 недели: программа только для Windows. Потом можно проверить телефон отдельно |
 | Ставки | Manual CPC, потолок $1.50 за клик на старте. После 15+ конверсий перейти на Maximize Conversions |
 | Бюджет | Предложение: $20 в день, 14 дней (около $280). Это тест, а не прогноз |
-| Final URL | https://smartest-cat.pages.dev/en/ |
+| Final URL | https://thesmartestcat.com/en/ |
 | Final URL suffix (на уровне кампании) | `utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_content={adgroupid}&utm_term={keyword}` |
 | Auto-tagging (gclid) | вкл. (Admin, Account settings) |
 | Конверсии | Импорт из GA4: `begin_checkout` (клик «Buy») как Primary. Если Whop передаёт `purchase` в GA4, то `purchase` становится Primary, а `begin_checkout` Secondary |
@@ -83,11 +83,11 @@ Ad-group level (чтобы запросы шли в свою группу):
 
 | Title (≤25) | Description 1 (≤35) | Description 2 (≤35) | URL |
 |---|---|---|---|
-| See What You Get (16) | Long video, Short, thumbnails (29) | Everything from one topic (25) | https://smartest-cat.pages.dev/en/?s=out#out-h |
-| Meet the 12 AI Agents (21) | Who writes, checks and edits (28) | The real log of one project (27) | https://smartest-cat.pages.dev/en/?s=team#conveyor |
-| Price: $98 Once (15) | Compare with editors and SaaS (29) | No monthly subscription (23) | https://smartest-cat.pages.dev/en/?s=price#price-h |
-| Make 1 Video Free (17) | Try it on your Windows PC (25) | Up to 3 minutes, no card (24) | https://smartest-cat.pages.dev/en/?s=trial#trial |
-| Questions and Answers (21) | Windows, AI costs, licenses (27) | Updates are free (16) | https://smartest-cat.pages.dev/en/?s=faq#faq-h |
+| See What You Get (16) | Long video, Short, thumbnails (29) | Everything from one topic (25) | https://thesmartestcat.com/en/?s=out#out-h |
+| Meet the 12 AI Agents (21) | Who writes, checks and edits (28) | The real log of one project (27) | https://thesmartestcat.com/en/?s=team#conveyor |
+| Price: $98 Once (15) | Compare with editors and SaaS (29) | No monthly subscription (23) | https://thesmartestcat.com/en/?s=price#price-h |
+| Make 1 Video Free (17) | Try it on your Windows PC (25) | Up to 3 minutes, no card (24) | https://thesmartestcat.com/en/?s=trial#trial |
+| Questions and Answers (21) | Windows, AI costs, licenses (27) | Updates are free (16) | https://thesmartestcat.com/en/?s=faq#faq-h |
 
 Если Google отклонит ссылки как ведущие на одну страницу, удалите sitelinks: кампания работает и без них.
 
@@ -107,7 +107,7 @@ Header: **Types**. Values: Long videos (11), Shorts (6), Thumbnails (10), Titles
 
 ## RSA1: AG1 AI YouTube video generator
 
-- Final URL: https://smartest-cat.pages.dev/en/
+- Final URL: https://thesmartestcat.com/en/
 - Path1: `youtube-video` (13)   Path2: `ai-generator` (12)
 - Pinning: нет, все строки без закрепления
 
@@ -138,7 +138,7 @@ Descriptions (4, каждое ≤90):
 
 ## RSA2: AG2 Faceless YouTube
 
-- Final URL: https://smartest-cat.pages.dev/en/
+- Final URL: https://thesmartestcat.com/en/
 - Path1: `faceless` (8)   Path2: `youtube-videos` (14)
 - Pinning: нет, все строки без закрепления
 
@@ -169,7 +169,7 @@ Descriptions (4, каждое ≤90):
 
 ## RSA3: AG3 History and documentary videos
 
-- Final URL: https://smartest-cat.pages.dev/en/
+- Final URL: https://thesmartestcat.com/en/
 - Path1: `history` (7)   Path2: `documentary` (11)
 - Pinning: нет, все строки без закрепления
 
