@@ -20,6 +20,8 @@ import { activate, recheck, licenseRequired, purchaseUrl } from './license'
 import { startServer, fileUrl } from './server'
 import { FriendlyError } from './ai'
 import { installCrashLog, log, logDir } from './log'
+import { initSupport, reportError, messageJson, sendMessage, askMaya, type DevMessage, type HelpTurn } from './support'
+import { FAQ } from './guide'
 import { Queue } from './queue'
 import { piperState, installPiper, PIPER_VOICES } from './piper'
 import { suggestions } from './topics'
@@ -49,7 +51,8 @@ const DEBUG = !app.isPackaged
 const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) app.quit()
 else {
-  installCrashLog()
+  installCrashLog((e) => void reportError('app', e instanceof Error ? e.message : String(e)))
+  initSupport(() => win)
   app.on('second-instance', (_e, argv) => {
     runCli(argv)
     if (!win) return
@@ -78,6 +81,8 @@ const musicDir = (): string => (app.isPackaged ? path.join(process.resourcesPath
 let lastStatus = ''
 let afterDone = false
 function send(e: EngineEvent): void {
+  // a stage that ended in an error: an automatic report (after the one-time question); the window already got a toast
+  if (e.type === 'stage-error') return void reportError(e.stage, e.message, e.model)
   win?.webContents.send('engine', e)
   if (e.type === 'toast' && e.level === 'error') log('error', 'engine', e.text)
   if (DEBUG && process.env.AGENT_STUDIO_AUTOTEST && e.type === 'project') autotestStep(e.project)
@@ -145,7 +150,10 @@ function createWindow(): void {
     e.preventDefault()
     if (/^https:\/\//.test(url)) void shell.openExternal(url)
   })
-  win.webContents.on('render-process-gone', (_e, d) => log('error', 'renderer', d.reason))
+  win.webContents.on('render-process-gone', (_e, d) => {
+    log('error', 'renderer', d.reason)
+    if (d.reason !== 'clean-exit') void reportError('window', 'Window closed unexpectedly: ' + d.reason)
+  })
   if (!DEBUG) win.webContents.on('devtools-opened', () => win?.webContents.closeDevTools())
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   else void win.loadFile(join(__dirname, '../renderer/index.html'))
@@ -200,6 +208,27 @@ function handlers(): void {
     return s
   })
   h('logs:open', () => shell.openPath(logDir()))
+  // Help panel: "Write to the developer" (preview = the exact JSON that is sent), Maya, and the FAQ shown without a key
+  const devMsg = (m: Partial<Record<'message' | 'email' | 'chat' | 'projectId', unknown> & { attachLog: unknown }> | undefined): DevMessage => {
+    const p = typeof m?.projectId === 'string' ? engine.get(m.projectId) : undefined
+    const err = p?.stages.find((x) => x.status === 'error')
+    return { message: String(m?.message ?? ''), email: String(m?.email ?? ''), attachLog: m?.attachLog !== false, chat: typeof m?.chat === 'string' ? m.chat : undefined, stage: err?.id, error: err?.error }
+  }
+  h('support:preview', (m) => messageJson(devMsg(m)))
+  h('support:send', (m) => sendMessage(devMsg(m)))
+  h('help:faq', () => FAQ)
+  h('help:ask', (history: HelpTurn[], projectId?: string) => {
+    const s = publicSettings()
+    const p = typeof projectId === 'string' ? engine.get(projectId) : undefined
+    const cur = p?.stages.find((x) => x.status === 'error') ?? p?.stages.find((x) => x.status !== 'done')
+    const state = [
+      `Version ${app.getVersion()}, licence ${s.license.status === 'valid' || s.license.status === 'dev' ? 'paid' : 'trial'}, interface language ${s.uiLang}`,
+      'Providers with a key: ' + (Object.entries(s.providers).filter(([, v]) => v.hasKey).map(([k]) => k).join(', ') || 'none'),
+      'Agent models: ' + AGENTS.filter((a) => a.usesModel).map((a) => `${a.name} (${a.role}) ${modelFor(a.id, a.defaultModel)}`).join('; '),
+      p ? `Open project: status ${p.status}, stage ${cur?.id ?? 'none'} (${cur?.status ?? ''})${cur?.error ? ', error: ' + cur.error : ''}${p.resumeAt ? ', paused on the free limit until ' + new Date(p.resumeAt).toISOString() : ''}, spent $${p.spentUsd.toFixed(2)} of $${p.budgetUsd}` : 'No project open',
+    ].join('\n')
+    return askMaya(history, state, s.uiLang)
+  })
   // Channel logo: copied into userData/brand, so the video still renders when the original file moves.
   h('brand:logo', async () => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Image', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] })

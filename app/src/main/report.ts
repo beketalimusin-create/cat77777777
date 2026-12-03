@@ -81,3 +81,11 @@ export const validEmail = (s: string): boolean => {
   const v = String(s ?? '').trim()
   return v.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)
 }
+
+// Automatic error reports: 'ask' shows one question; a second error while the question is open is dropped, not queued.
+export type ErrorReports = 'ask' | 'on' | 'off'
+export function nextConsentAction(setting: ErrorReports, asking: boolean): 'send' | 'ask' | 'skip' {
+  if (setting === 'on') return 'send'
+  if (setting === 'ask' && !asking) return 'ask'
+  return 'skip'
+}

@@ -348,6 +348,7 @@ export class Engine {
           this.log(p, def.agent, stopped ? 'Stopped by you' : 'Error: ' + msg)
           this.save(p)
           if (!stopped) this.emit({ type: 'toast', level: 'error', text: `${def.title}: ${msg}` })
+          if (!stopped) this.emit({ type: 'stage-error', projectId: p.id, stage: def.id, message: msg, model: modelFor(def.agent, AGENTS.find((x) => x.id === def.agent)?.defaultModel ?? '') || undefined })
           break
         }
       }

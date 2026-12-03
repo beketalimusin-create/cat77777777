@@ -197,6 +197,7 @@ export interface Settings {
   youtube: { connected: boolean; channel?: string; ownClient: boolean; builtInClient: boolean; verified: boolean; analytics: boolean }
   brand: Brand
   social: { keySet: boolean; user: string }   // Upload-Post (TikTok, Instagram)
+  errorReports: 'ask' | 'on' | 'off'          // automatic error reports to the developer
   radar: { keySet: boolean; channels: RadarChannel[] }   // paid: topic radar (YouTube Data API key, competitor channels)
   lessons?: ChannelLessons   // paid: what worked on the buyer's own channel
 }
@@ -219,3 +220,5 @@ export type EngineEvent =
   | { type: 'youtube'; projectId: string; stage: 'upload' | 'thumbnail' | 'done' | 'error'; progress?: number; url?: string; message?: string; which?: string }
   | { type: 'social'; projectId: string; which: string; state: string; message?: string; results?: { platform: string; ok: boolean; url?: string; message?: string }[] }
   | { type: 'queue'; queue: QueueState }
+  | { type: 'stage-error'; projectId: string; stage: string; message: string; model?: string }
+  | { type: 'settings'; settings: Settings }

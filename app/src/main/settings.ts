@@ -1,8 +1,10 @@
 import { app, safeStorage } from 'electron'
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { AgentId, Brand, ChannelLessons, RadarChannel, Settings } from '../shared/types'
 import { LICENSE_ENDPOINT, YT_CLIENT_ID, YT_VERIFIED } from './config'
+import type { ErrorReports } from './report'
 
 // Settings live in userData/settings.json. Secrets (OpenRouter key, Pexels key, licence key) are stored
 // encrypted with Electron safeStorage (Windows DPAPI) and are never sent to the renderer in full.
@@ -32,6 +34,9 @@ interface Stored {
   ytApiEnc?: string                 // paid: YouTube Data API key for the topic radar
   radar?: RadarChannel[]            // paid: competitor channels the radar watches
   lessons?: ChannelLessons          // paid: what worked on the buyer's own channel
+  installId?: string                // random id for support reports (never the licence hwid)
+  errorReports?: ErrorReports       // automatic error reports: ask once, then on or off
+  reportsSent?: Record<string, string>   // error fingerprint -> day it was last sent
 }
 
 // Channel look: off by default, so a video looks the same as before until the buyer sets it up.
@@ -162,6 +167,7 @@ export function publicSettings(): Settings {
     youtube: { connected: !!s.yt?.refreshEnc, channel: s.yt?.channel, ownClient: !!s.yt?.clientId, builtInClient: !!YT_CLIENT_ID, verified: YT_VERIFIED, analytics: !!s.yt?.refreshEnc && !!s.yt?.analytics },
     brand: getBrand(),
     social: { keySet: !!s.uploadPostEnc, user: s.uploadPostUser || '' },
+    errorReports: s.errorReports ?? 'ask',
   }
 }
 
@@ -179,6 +185,22 @@ function installLang(): string {
   }
   installLangCache = l
   return l
+}
+
+// Support: a random install id made once, the error report setting and which errors were already sent today.
+export function installId(): string {
+  const s = load()
+  if (s.installId) return s.installId
+  const id = crypto.randomUUID()
+  save({ ...s, installId: id })
+  return id
+}
+export const errorReports = (): ErrorReports => load().errorReports ?? 'ask'
+export const reportsSent = (): Record<string, string> => load().reportsSent ?? {}
+export function markReportSent(fp: string, day: string): void {
+  // keep only today's entries: older days can never block a report again
+  const sent = Object.fromEntries(Object.entries(reportsSent()).filter(([, d]) => d === day))
+  save({ ...load(), reportsSent: { ...sent, [fp]: day } })
 }
 
 export const trialProjectId = (): string | undefined => load().trialProjectId
@@ -203,7 +225,7 @@ export function ytSet(patch: { refresh?: string | null; channel?: string | null;
   save(s)
 }
 
-export function update(patch: Partial<{ key: string; ytApiKey: string; pexelsKey: string; pixabayKey: string; stockVideo: boolean; uploadPostKey: string; uploadPostUser: string; licenseKey: string; models: Partial<Record<AgentId, string>>; budgetDefault: number; voice: string; language: string; projectsDir: string; onboarded: boolean; uiLang: string; providerKey: { id: string; key: string }; customBase: string; brand: Partial<Brand> }>): Settings {
+export function update(patch: Partial<{ key: string; ytApiKey: string; pexelsKey: string; pixabayKey: string; stockVideo: boolean; uploadPostKey: string; uploadPostUser: string; licenseKey: string; models: Partial<Record<AgentId, string>>; budgetDefault: number; voice: string; language: string; projectsDir: string; onboarded: boolean; uiLang: string; providerKey: { id: string; key: string }; customBase: string; brand: Partial<Brand>; errorReports: ErrorReports }>): Settings {
   const s = { ...load() }
   if (patch.key !== undefined) s.keyEnc = patch.key ? enc(patch.key.trim()) : undefined
   if (patch.pexelsKey !== undefined) s.pexelsEnc = patch.pexelsKey ? enc(patch.pexelsKey.trim()) : undefined
@@ -233,6 +255,7 @@ export function update(patch: Partial<{ key: string; ytApiKey: string; pexelsKey
     }
   }
   if (patch.brand) s.brand = cleanBrand(patch.brand, getBrand())
+  if (patch.errorReports === 'ask' || patch.errorReports === 'on' || patch.errorReports === 'off') s.errorReports = patch.errorReports
   if (patch.customBase !== undefined) {
     const b = patch.customBase.trim().replace(/\/$/, '')
     if (b && !/^https?:\/\/[^\s/]+/i.test(b)) throw new Error('The server address must start with http:// or https://')

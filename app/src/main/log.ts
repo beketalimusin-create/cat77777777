@@ -27,8 +27,12 @@ export function log(level: 'info' | 'warn' | 'error', where: string, msg: unknow
   }
 }
 
-export function installCrashLog(): void {
+// onCrash: an uncaught exception in the main process also goes to the error report (support.ts reportError).
+export function installCrashLog(onCrash?: (e: unknown) => void): void {
   log('info', 'app', `start ${app.getVersion()} ${process.platform} ${process.arch} electron ${process.versions.electron}`)
-  process.on('uncaughtException', (e) => log('error', 'uncaught', e))
+  process.on('uncaughtException', (e) => {
+    log('error', 'uncaught', e)
+    onCrash?.(e)
+  })
   process.on('unhandledRejection', (e) => log('error', 'unhandled', e))
 }

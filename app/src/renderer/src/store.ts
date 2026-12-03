@@ -82,6 +82,8 @@ function onEvent(e: EngineEvent): void {
     set({ update: { status: e.status, version: e.version, progress: e.progress } })
   } else if (e.type === 'queue') {
     set({ queue: e.queue })
+  } else if (e.type === 'settings') {
+    set({ settings: e.settings })
   } else if (e.type === 'youtube') {
     set((s) => ({ yt: { ...s.yt, [`${e.projectId}:${e.which}`]: { stage: e.stage, progress: e.progress, url: e.url, message: e.message } } }))
   }

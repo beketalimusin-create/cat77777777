@@ -197,6 +197,8 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.equal(R.shouldSend('ab', { ab: '2026-12-03' }, '2026-12-03'), false); assert.equal(R.shouldSend('ab', { ab: '2026-12-02' }, '2026-12-03'), true); ok('one report per error per day')
   assert.equal(R.validMessage('too short'), false); assert.equal(R.validMessage('x'.repeat(4001)), false); assert.equal(R.validMessage('  Озвучка не работает  '), true)
   assert.equal(R.validEmail('a@b.co'), true); assert.equal(R.validEmail('a@b'), false); assert.equal(R.validEmail(''), false); ok('form checks')
+  assert.equal(R.nextConsentAction('off', false), 'skip'); assert.equal(R.nextConsentAction('on', false), 'send'); assert.equal(R.nextConsentAction('ask', false), 'ask')
+  assert.equal(R.nextConsentAction('ask', true), 'skip'); assert.equal(R.nextConsentAction('on', true), 'send'); ok('consent: one question at a time, a second error while asking is dropped')
 }
 
 // ---------- research.ts (network, optional) ----------
