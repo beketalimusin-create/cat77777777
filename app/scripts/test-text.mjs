@@ -403,6 +403,31 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   await assert.rejects(q2.start(), /licence/); ok('continuing a queued video needs a licence too')
 }
 
+// ---------- social.ts: one network hiccup while Upload-Post works must not report a failure (the buyer posts twice) ----------
+{
+  const stub = path.join(tmp, 'electron-stub.mjs')
+  const out = path.join(tmp, 'social.mjs')
+  await build({ entryPoints: ['src/main/social.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const S = await import(pathToFileURL(out).href)
+  const file = path.join(tmp, 'short.mp4')
+  writeFileSync(file, Buffer.alloc(2000))
+  const real = globalThis.fetch
+  const calls = []
+  globalThis.fetch = async (url) => {
+    calls.push(String(url))
+    if (calls.length === 1) return new Response(JSON.stringify({ success: true, request_id: 'r1' }), { status: 200 })
+    if (calls.length === 2) throw new TypeError('fetch failed')
+    return new Response(JSON.stringify({ status: 'completed', results: { instagram: { success: true, url: 'https://www.instagram.com/reel/x' } } }), { status: 200 })
+  }
+  try {
+    const r = await S.postShort({ key: 'k'.repeat(20), user: 'me', file, caption: 'c', platforms: ['instagram'], waitMs: 1 })
+    assert.deepEqual(r, [{ platform: 'instagram', ok: true, url: 'https://www.instagram.com/reel/x', message: undefined }]); assert.equal(calls.length, 3)
+    ok('Upload-Post: a failed status check is asked again, the post is reported once it is done')
+  } finally {
+    globalThis.fetch = real
+  }
+}
+
 // ---------- piper.ts: a voice settings file cut off mid-write must not break every later line ----------
 {
   const stub = path.join(tmp, 'electron-stub.mjs')

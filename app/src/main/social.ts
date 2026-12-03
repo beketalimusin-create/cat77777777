@@ -17,7 +17,7 @@ const auth = (key: string): Record<string, string> => ({ Authorization: 'Apikey 
 
 // One Short to the chosen platforms. The upload runs in the background on Upload-Post's side; the status is polled
 // every 10 seconds for up to 20 minutes. onState reports progress for the UI.
-export async function postShort(o: { key: string; user: string; file: string; caption: string; platforms: SocialPlatform[]; onState?: (s: string) => void; signal?: AbortSignal }): Promise<SocialResult[]> {
+export async function postShort(o: { key: string; user: string; file: string; caption: string; platforms: SocialPlatform[]; onState?: (s: string) => void; signal?: AbortSignal; waitMs?: number }): Promise<SocialResult[]> {
   if (!o.key || !o.user) throw new FriendlyError('Add your Upload-Post API key and profile name in Settings first.')
   if (!o.platforms.length) throw new FriendlyError('Pick TikTok, Instagram or both.')
   if (!fs.existsSync(o.file)) throw new FriendlyError('The Short is not rendered yet.')
@@ -43,10 +43,14 @@ export async function postShort(o: { key: string; user: string; file: string; ca
   const id = String(j.request_id || requestId)
   for (let k = 0; !results && k < 120; k++) {
     o.onState?.('processing')
-    await new Promise((res) => setTimeout(res, 10000))
+    await new Promise((res) => setTimeout(res, o.waitMs ?? 10000))
     if (o.signal?.aborted) throw new FriendlyError('Stopped.')
-    const s = await fetch(API + '/api/uploadposts/status?' + new URLSearchParams({ request_id: id }), { headers: auth(o.key), signal: o.signal })
-    const st: any = await s.json().catch(() => null)
+    // The upload is already on Upload-Post's side: a status check lost to a network hiccup is simply asked again
+    // (reporting a failure here made buyers post the same Short twice).
+    const st: any = await fetch(API + '/api/uploadposts/status?' + new URLSearchParams({ request_id: id }), { headers: auth(o.key), signal: o.signal })
+      .then((s) => s.json())
+      .catch(() => null)
+    if (o.signal?.aborted) throw new FriendlyError('Stopped.')
     if (st?.status === 'completed') results = st.results ?? {}
     else if (st?.status === 'failed') throw new FriendlyError('Upload-Post: ' + String(st.message || st.error || 'the upload failed').slice(0, 300))
   }
