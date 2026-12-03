@@ -123,7 +123,9 @@
     "app_t4": "4. Approve the images",
     "app_p4": "Every picture shows its source and license. Replace any of them with a new search.",
     "app_t5": "5. Watch and publish",
-    "app_p5": "The finished video, the Short and the thumbnails. Approve, then upload to YouTube."
+    "app_p5": "The finished video, the Short and the thumbnails. Approve, then upload to YouTube.",
+    "q8": "There are free AI video tools on GitHub. Why pay $98?",
+    "a8": "Free tools like these are made for programmers: you install Python or Node.js and FFmpeg yourself, edit config files and often set up a Google Cloud project. If that suits you, try them. The Smartest Cat AI is a normal Windows installer: paste one OpenRouter key and type a topic. You make your first video free before you pay, and updates install themselves."
   },
   "ru": {
     "lang": "ru",
@@ -249,6 +251,8 @@
     "app_t4": "4. Утвердите картинки",
     "app_p4": "У каждой картинки виден источник и лицензия. Любую можно заменить новым поиском.",
     "app_t5": "5. Посмотрите и опубликуйте",
-    "app_p5": "Готовое видео, Short и обложки. Утвердите и загрузите на YouTube."
+    "app_p5": "Готовое видео, Short и обложки. Утвердите и загрузите на YouTube.",
+    "q8": "На GitHub есть бесплатные программы для ИИ-видео. Зачем платить $98?",
+    "a8": "Бесплатные программы с GitHub сделаны для программистов: Python или Node.js и FFmpeg вы ставите сами, правите файлы настроек и часто настраиваете проект в Google Cloud. Если вам это подходит, попробуйте их. The Smartest Cat AI ставится обычным установщиком Windows: вставляете один ключ OpenRouter и пишете тему. Первое видео вы делаете бесплатно до покупки, а обновления ставятся сами."
   }
 }
