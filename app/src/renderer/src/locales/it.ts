@@ -107,7 +107,7 @@ const it: Locale = {
     'runs on this PC': 'gira su questo PC', '(free)': '(gratis)', Error: 'Errore', Video: 'Video',
     'Updating to {v}… {p}%': 'Aggiornamento a {v}… {p}%', 'Version {v} is ready': 'La versione {v} è pronta', 'Restart to update': 'Riavvia per aggiornare',
     'Free trial: 1 video': 'Prova gratis: 1 video', 'Free trial used': 'Prova gratis usata', 'Buy a licence': 'Acquista licenza', 'Enter licence key': 'Inserisci chiave',
-    Provider: 'Fornitore', Model: 'Modello', 'No AI pictures (archives only)': 'Niente immagini IA (solo archivi)', 'Choose a model': 'Scegli un modello', 'Model name': 'Nome del modello',
+    Provider: 'Fornitore', Model: 'Modello', 'No AI pictures (archives only)': 'Niente immagini IA (solo archivi)', 'No problems found.': 'Nessun problema trovato.', 'The quality check model was not available: {e}': 'Il modello del controllo qualità non era disponibile: {e}', 'Choose a model': 'Scegli un modello', 'Model name': 'Nome del modello',
     'Connect more providers in Settings to see them here.': 'Collega altri fornitori nelle Impostazioni per vederli qui.',
     Voice: 'Voce', 'Choose a voice': 'Scegli una voce', Listen: 'Ascolta', '{n} voices. A preview costs a fraction of a cent.': '{n} voci. Un’anteprima costa una frazione di centesimo.',
     'Hello! This is how I will narrate your video.': 'Ciao! Ecco come racconterò il tuo video.',

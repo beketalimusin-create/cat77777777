@@ -60,6 +60,18 @@ assert.equal(T.nextFreeReset(Date.UTC(2026, 11, 31, 23, 59)), Date.UTC(2027, 0, 
   assert.equal(T.parseCli(['--inspect', 'x']), null); ok('command line: topics to the queue, short topics and unknown flags ignored')
 }
 
+{
+  // A Russian video got English headings in its YouTube description (hero recording 3 Dec 2026).
+  const ru = T.fitDescription('Описание.', '00:00 Начало', ['- Статья: https://x.org'], [T.descWords('Russian').images + '\nАвтор · CC BY 4.0'], 'Russian')
+  assert.ok(ru.includes('Главы\n00:00 Начало') && ru.includes('Источники\n- Статья') && ru.includes('Авторы изображений'), ru)
+  assert.ok(!/Chapters|Sources|Image credits/.test(ru)); ok('Russian description: Russian headings')
+  for (const l of ['Spanish', 'Portuguese', 'German', 'French', 'Italian', 'Turkish', 'Hindi', 'Indonesian', 'Japanese', 'Korean'])
+    assert.notEqual(T.descWords(l).chapters, 'Chapters', l)
+  assert.equal(T.descWords('Klingon').chapters, 'Chapters'); ok('every narration language has its own description headings')
+  const many = [T.descWords('Russian').images + '\n' + Array.from({ length: 400 }, (_, i) => `Автор номер ${i} · CC BY-SA 4.0`).join('\n')]
+  assert.match(T.fitDescription('x', '', [], many, 'Russian'), /и ещё \d+$/); ok('"+ N more" in the video language')
+}
+
 // ---------- server.ts: token, path escape, ranges, deleted file ----------
 const S = await load('src/main/server.ts')
 const root = path.join(tmp, 'Projects'), sibling = path.join(tmp, 'Projects_backup')

@@ -182,7 +182,7 @@ function LogPanel({ p }: { p: Project }): React.JSX.Element {
       {p.inspectNotes?.length ? (
         <>
           <h3>{t('Quality check')}</h3>
-          <ul className="small">{p.inspectNotes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+          <ul className="small">{p.inspectNotes.map((n, i) => <li key={i}>{tr(n)}</li>)}</ul>
         </>
       ) : null}
     </div>
@@ -962,7 +962,7 @@ function FinalGate({ p }: { p: Project }): React.JSX.Element {
         {(p.shorts?.length ? p.shorts : p.short ? [p.short] : []).map((x) => <div key={x.file} className="player player-v"><Video id={p.id} file={x.file} /></div>)}
         <div className="thumbs">{(p.thumbs ?? []).map((th) => <Img key={th} id={p.id} file={th} />)}</div>
       </div>
-      {p.inspectNotes?.length ? <div className="notes"><b>{t('Quality check')}</b>{p.inspectNotes.map((n, i) => <p key={i}>{n}</p>)}</div> : null}
+      {p.inspectNotes?.length ? <div className="notes"><b>{t('Quality check')}</b>{p.inspectNotes.map((n, i) => <p key={i}>{tr(n)}</p>)}</div> : null}
       <label className="field">
         <span>{t('Title options')}</span>
         {k.titles.map((x, i) => <input key={i} value={x} onChange={(e) => setK({ ...k, titles: k.titles.map((y, j) => (j === i ? e.target.value : y)) })} />)}

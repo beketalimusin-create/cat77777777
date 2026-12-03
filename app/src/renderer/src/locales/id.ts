@@ -107,7 +107,7 @@ const id: Locale = {
     'runs on this PC': 'berjalan di PC ini', '(free)': '(gratis)', Error: 'Galat', Video: 'Video',
     'Updating to {v}… {p}%': 'Memperbarui ke {v}… {p}%', 'Version {v} is ready': 'Versi {v} siap', 'Restart to update': 'Mulai ulang untuk memperbarui',
     'Free trial: 1 video': 'Uji coba gratis: 1 video', 'Free trial used': 'Uji coba gratis sudah dipakai', 'Buy a licence': 'Beli lisensi', 'Enter licence key': 'Masukkan kunci lisensi',
-    Provider: 'Penyedia', Model: 'Model', 'No AI pictures (archives only)': 'Tanpa gambar AI (hanya arsip)', 'Choose a model': 'Pilih model', 'Model name': 'Nama model',
+    Provider: 'Penyedia', Model: 'Model', 'No AI pictures (archives only)': 'Tanpa gambar AI (hanya arsip)', 'No problems found.': 'Tidak ada masalah.', 'The quality check model was not available: {e}': 'Model pemeriksa kualitas tidak tersedia: {e}', 'Choose a model': 'Pilih model', 'Model name': 'Nama model',
     'Connect more providers in Settings to see them here.': 'Hubungkan penyedia lain di Pengaturan agar muncul di sini.',
     Voice: 'Suara', 'Choose a voice': 'Pilih suara', Listen: 'Dengarkan', '{n} voices. A preview costs a fraction of a cent.': '{n} suara. Satu pratinjau hanya menghabiskan sebagian kecil sen.',
     'Hello! This is how I will narrate your video.': 'Halo! Begini caraku menarasikan videomu.',

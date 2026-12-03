@@ -107,7 +107,7 @@ const ko: Locale = {
     'runs on this PC': '이 PC에서 실행', '(free)': '(무료)', Error: '오류', Video: '영상',
     'Updating to {v}… {p}%': '{v}(으)로 업데이트 중… {p}%', 'Version {v} is ready': '버전 {v} 준비 완료', 'Restart to update': '재시작하여 업데이트',
     'Free trial: 1 video': '무료 체험: 영상 1개', 'Free trial used': '무료 체험 사용함', 'Buy a licence': '라이선스 구매', 'Enter licence key': '라이선스 키 입력',
-    Provider: '제공자', Model: '모델', 'No AI pictures (archives only)': 'AI 그림 없음(아카이브만)', 'Choose a model': '모델 선택', 'Model name': '모델 이름',
+    Provider: '제공자', Model: '모델', 'No AI pictures (archives only)': 'AI 그림 없음(아카이브만)', 'No problems found.': '문제가 없습니다.', 'The quality check model was not available: {e}': '품질 검사 모델을 사용할 수 없었습니다: {e}', 'Choose a model': '모델 선택', 'Model name': '모델 이름',
     'Connect more providers in Settings to see them here.': '설정에서 다른 제공자를 연결하면 여기에 표시됩니다.',
     Voice: '목소리', 'Choose a voice': '목소리 선택', Listen: '들어 보기', '{n} voices. A preview costs a fraction of a cent.': '목소리 {n}개. 미리 듣기는 1센트도 안 됩니다.',
     'Hello! This is how I will narrate your video.': '안녕하세요! 이렇게 영상을 내레이션하겠습니다.',

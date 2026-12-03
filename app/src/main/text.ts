@@ -21,10 +21,11 @@ function cutBytes(t: string, max: number): string {
 }
 // The description limit is 5000 bytes, not characters: Cyrillic, Hindi or Japanese text uses 2-3 bytes per letter.
 // Required credits stay whole; the source list is shortened first, then the description text, then the chapters.
-export function fitDescription(desc: string, chapters: string, sources: string[], required: string[]): string {
+export function fitDescription(desc: string, chapters: string, sources: string[], required: string[], lang = 'English'): string {
   const NL = '\n'
+  const w = descWords(lang)
   const build = (d: string, ch: string, src: string[]): string =>
-    [d, ch ? 'Chapters' + NL + ch : '', src.length ? 'Sources' + NL + src.join(NL) : '', ...required].filter(Boolean).map(noAngles).join(NL + NL)
+    [d, ch ? w.chapters + NL + ch : '', src.length ? w.sources + NL + src.join(NL) : '', ...required].filter(Boolean).map(noAngles).join(NL + NL)
   let src = [...sources]
   let d = desc
   const ch = chapters
@@ -45,7 +46,7 @@ export function fitDescription(desc: string, chapters: string, sources: string[]
   const lean = short.map(noAngles).join(NL + NL)
   if (bytes(lean) <= YT_DESC_BYTES) return lean
   const lines = lean.split(NL)
-  const more = (i: number): string => `+ ${lines.slice(i).filter((x) => x.trim()).length} more`
+  const more = (i: number): string => w.more.replace('{n}', String(lines.slice(i).filter((x) => x.trim()).length))
   const kept: string[] = []
   for (let i = 0; i < lines.length; i++) {
     if (bytes([...kept, lines[i], more(i + 1)].join(NL)) > YT_DESC_BYTES) {
@@ -56,6 +57,24 @@ export function fitDescription(desc: string, chapters: string, sources: string[]
   }
   return kept.join(NL)
 }
+
+// Headings of the YouTube description, in the video's language (a Russian video gets Russian headings).
+export type DescWords = { chapters: string; sources: string; images: string; music: string; ai: string; more: string }
+const DESC: Record<string, DescWords> = {
+  English: { chapters: 'Chapters', sources: 'Sources', images: 'Image credits', music: 'Music', ai: 'Some illustrations in this video are AI-generated and labelled on screen.', more: '+ {n} more' },
+  Spanish: { chapters: 'Capítulos', sources: 'Fuentes', images: 'Créditos de las imágenes', music: 'Música', ai: 'Algunas ilustraciones de este vídeo están generadas por IA y se indican en pantalla.', more: 'y {n} más' },
+  Portuguese: { chapters: 'Capítulos', sources: 'Fontes', images: 'Créditos das imagens', music: 'Música', ai: 'Algumas ilustrações deste vídeo foram geradas por IA e estão indicadas na tela.', more: 'e mais {n}' },
+  German: { chapters: 'Kapitel', sources: 'Quellen', images: 'Bildnachweise', music: 'Musik', ai: 'Einige Illustrationen in diesem Video sind KI-generiert und im Bild gekennzeichnet.', more: 'und {n} weitere' },
+  French: { chapters: 'Chapitres', sources: 'Sources', images: 'Crédits des images', music: 'Musique', ai: 'Certaines illustrations de cette vidéo sont générées par IA et signalées à l’écran.', more: 'et {n} autres' },
+  Italian: { chapters: 'Capitoli', sources: 'Fonti', images: 'Crediti delle immagini', music: 'Musica', ai: 'Alcune illustrazioni di questo video sono generate dall’IA e indicate sullo schermo.', more: 'e altri {n}' },
+  Russian: { chapters: 'Главы', sources: 'Источники', images: 'Авторы изображений', music: 'Музыка', ai: 'Некоторые иллюстрации в этом видео созданы ИИ и подписаны на экране.', more: 'и ещё {n}' },
+  Turkish: { chapters: 'Bölümler', sources: 'Kaynaklar', images: 'Görsel kaynakları', music: 'Müzik', ai: 'Bu videodaki bazı çizimler yapay zekâ ile üretildi ve ekranda belirtildi.', more: 've {n} tane daha' },
+  Hindi: { chapters: 'अध्याय', sources: 'स्रोत', images: 'तस्वीरों का श्रेय', music: 'संगीत', ai: 'इस वीडियो के कुछ चित्र AI से बनाए गए हैं और स्क्रीन पर लिखा है।', more: 'और {n}' },
+  Indonesian: { chapters: 'Bab', sources: 'Sumber', images: 'Kredit gambar', music: 'Musik', ai: 'Beberapa ilustrasi dalam video ini dibuat AI dan ditandai di layar.', more: 'dan {n} lagi' },
+  Japanese: { chapters: 'チャプター', sources: '出典', images: '画像クレジット', music: '音楽', ai: 'この動画の一部のイラストはAIで生成したもので、画面に表示しています。', more: 'ほか{n}件' },
+  Korean: { chapters: '챕터', sources: '출처', images: '이미지 출처', music: '음악', ai: '이 영상의 일부 일러스트는 AI로 만들었으며 화면에 표시되어 있습니다.', more: '외 {n}개' },
+}
+export const descWords = (lang: string): DescWords => DESC[lang] ?? DESC.English
 
 // On-screen words in the narration language.
 export type Labels = { chapter: string; ai: string; cta: string; sub: string }

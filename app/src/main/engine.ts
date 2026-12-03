@@ -10,7 +10,7 @@ import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand, getLesson
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
-import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
+import { norm, noAngles, fitDescription, descWords, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
 import { trimSilence, writeWav, pcmSeconds, normalise } from './audio'
 import { renderVideo, renderStillImage, prepareBrowser, ffTool } from './render'
@@ -156,13 +156,13 @@ export class Engine {
     const credits = [...new Set((p.assets ?? []).filter((a) => a.source !== 'none' && !a.ai).map((a) => `${a.author} · ${a.license} · ${a.pageUrl.replace(/^https?:\/\/(www\.)?/, '')}`))]
     const NL = '\n'
     // The credits the image and music licences require are never shortened; the description text and the source list are.
-    const required = [
-      credits.length ? 'Image credits' + NL + credits.join(NL) : '',
-      p.music?.credit ? 'Music' + NL + p.music.credit : '',
-      k.aiUse ? 'Some illustrations in this video are AI-generated and labelled on screen.' : '',
-    ].filter(Boolean)
+    // Headings in the language of this video (a language version gets its own).
+    const required = (lang: string): string[] => {
+      const w = descWords(lang)
+      return [credits.length ? w.images + NL + credits.join(NL) : '', p.music?.credit ? w.music + NL + p.music.credit : '', k.aiUse ? w.ai : ''].filter(Boolean)
+    }
     const sources = (p.research?.sources ?? []).map((s) => `- ${s.title}: ${s.url}`)
-    const description = fitDescription(k.description.trim(), k.chapters.trim(), sources, required)
+    const description = fitDescription(k.description.trim(), k.chapters.trim(), sources, required(p.brief.language), p.brief.language)
     const shorts = this.shortList(p).map((x, i) => ({ which: shortKey(i), title: x.title }))
     // Titles and descriptions of the finished language versions: YouTube shows them to viewers in those languages.
     const localizations: Record<string, { title: string; description: string }> = {}
@@ -170,7 +170,7 @@ export class Engine {
       for (const v of Object.values(p0.versions ?? {})) {
         const code = LANG_CODE[v.language]
         if (v.status !== 'done' || !code || !v.packaging) continue
-        localizations[code] = { title: noAngles(v.packaging.titles[0] ?? '').slice(0, 100), description: fitDescription(v.packaging.description.trim(), v.packaging.chapters.trim(), sources, required) }
+        localizations[code] = { title: noAngles(v.packaging.titles[0] ?? '').slice(0, 100), description: fitDescription(v.packaging.description.trim(), v.packaging.chapters.trim(), sources, required(v.language), v.language) }
       }
     }
     const done = Object.fromEntries(Object.entries(p0.youtube ?? {}).filter(([kk]) => (ver ? kk.endsWith(':' + ver.language) : !kk.includes(':'))).map(([kk, u]) => [kk.split(':')[0], u]))
@@ -780,7 +780,7 @@ export class Engine {
       const picks = doc.scenes.filter((s) => s.type !== 'card' && s.type !== 'intro' && s.type !== 'endcard').slice(0, 40)
       const step = Math.max(1, Math.floor(picks.length / 6))
       const frames = picks.filter((_, i) => i % step === 0).slice(0, 6)
-      const parts: Part[] = [{ type: 'text', text: 'Stills from the video, each with the narration line spoken at that moment:' }]
+      const parts: Part[] = [{ type: 'text', text: `Write the notes in ${p.brief.language}. Stills from the video, each with the narration line spoken at that moment:` }]
       const blocks = this.allBlocks(p.script!)
       let k = 0
       for (const s of frames) {
