@@ -4,8 +4,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { LICENSE_ENDPOINT } from './config'
 import { logDir, log } from './log'
-import { buildReport, fingerprint, nextConsentAction, redact, shouldSend, validEmail, validMessage, type Report } from './report'
-import { errorReports, installId, licenseState, markReportSent, modelFor, publicSettings, reportsSent, update } from './settings'
+import { buildReport, capHelp, fingerprint, nextConsentAction, redact, shouldSend, validEmail, validMessage, withChat, type Report } from './report'
+import { errorReports, installId, licenseState, markReportSent, modelFor, publicSettings, reportsSent, storedSecrets, update } from './settings'
 import { FriendlyError, chat, isFreeModel, missingProviders } from './ai'
 import { AGENTS } from './agents'
 import { FREE_FALLBACKS } from './presets'
@@ -24,15 +24,15 @@ export const initSupport = (w: () => BrowserWindow | null): void => {
 export function logTail(lines: number): string {
   try {
     const text = fs.readFileSync(path.join(logDir(), 'app.log'), 'utf8')
-    return redact(text.split('\n').slice(-lines - 1).join('\n'))
+    return redact(text.split('\n').slice(-lines - 1).join('\n'), undefined, storedSecrets())
   } catch {
     return ''
   }
 }
 
-function base(): Pick<Report, 'install' | 'version' | 'os' | 'lang' | 'licence'> {
+function base(): Pick<Report, 'install' | 'version' | 'os' | 'lang' | 'licence' | 'secrets'> {
   const st = licenseState().status
-  return { install: installId(), version: app.getVersion(), os: `Windows ${os.release()}`, lang: publicSettings().uiLang, licence: st === 'valid' || st === 'dev' ? 'paid' : 'trial' }
+  return { install: installId(), version: app.getVersion(), os: `Windows ${os.release()}`, lang: publicSettings().uiLang, licence: st === 'valid' || st === 'dev' ? 'paid' : 'trial', secrets: storedSecrets() }
 }
 
 // POST the report; false on any failure (no internet, worker down, rate limit). Never throws.
@@ -50,9 +50,8 @@ export interface DevMessage { message: string; email: string; attachLog: boolean
 
 // The exact JSON "Write to the developer" sends (shown in "What will be sent").
 export function messageJson(m: DevMessage): string {
-  const chat = m.chat ? '\n\n--- Conversation with Maya ---\n' + String(m.chat).slice(-6000) : ''
   return buildReport({
-    ...base(), kind: 'message', message: String(m.message ?? '').trim() + chat, email: String(m.email ?? '').trim() || undefined,
+    ...base(), kind: 'message', message: withChat(String(m.message ?? ''), String(m.chat ?? '')), email: String(m.email ?? '').trim() || undefined,
     stage: m.stage || undefined, error: m.error ? String(m.error).slice(0, 2000) : undefined, log: m.attachLog ? logTail(300) : undefined,
   })
 }
@@ -107,8 +106,8 @@ export async function askMaya(history: HelpTurn[], state: string, lang: string):
   const prod = AGENTS.find((a) => a.id === 'producer')!
   const m = modelFor('producer', prod.defaultModel)
   if (!publicSettings().hasKey || missingProviders([{ agent: prod, model: m }]).length) return { noKey: true }
-  const turns = (Array.isArray(history) ? history : []).slice(-20).filter((t) => t && typeof t.text === 'string' && t.text.trim())
-  const user = turns.map((t) => `${t.role === 'user' ? 'BUYER' : 'MAYA'}: ${t.text.slice(0, 3000)}`).join('\n\n')
+  const cap = capHelp((Array.isArray(history) ? history : []).slice(-20).filter((t) => t && typeof t.text === 'string' && t.text.trim()), logTail(80))
+  const user = cap.turns.map((t) => `${t.role === 'user' ? 'BUYER' : 'MAYA'}: ${t.text}`).join('\n\n')
   const system = `You are Maya, the producer cat of The Smartest Cat AI, answering a buyer in the app's Help panel.
 Answer in the language of the app interface (${lang}). Be short: at most 6 sentences or a short numbered list.
 Name buttons exactly as the buyer sees them (the guide gives the Russian names in brackets). Use only the guide, the app state and the log below; never invent features or settings.
@@ -121,7 +120,7 @@ APP STATE
 ${state}
 
 LAST LOG LINES (keys removed)
-${logTail(80) || '(empty)'}`
+${cap.log || '(empty)'}`
   const r = await chat({ model: m, fallbacks: isFreeModel(m) ? FREE_FALLBACKS.text ?? [] : prod.fallbacks, system, user: user || 'Hello', maxTokens: 800, temperature: 0.3, retries: 2 })
   return { text: r.text.trim() }
 }

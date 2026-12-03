@@ -134,6 +134,12 @@ export const getPixabayKey = (): string => dec(load().pixabayEnc)
 export const getUploadPost = (): { key: string; user: string } => ({ key: dec(load().uploadPostEnc), user: load().uploadPostUser || '' })
 export const stockVideoOn = (): boolean => load().stockVideo !== false
 export const getLicenseKey = (): string => dec(load().licenseEnc)
+// Every key the buyer stored, decrypted, for support reports to remove by exact value (never sent anywhere).
+export function storedSecrets(): string[] {
+  const s = load()
+  const yt = s.yt ?? {}
+  return [getKey(), ...Object.values(s.providerKeys ?? {}).map((v) => dec(v)), getPexelsKey(), getYtApiKey(), getPixabayKey(), getUploadPost().key, getLicenseKey(), dec(yt.refreshEnc), dec(yt.clientSecretEnc)].filter((k) => !!k && k.length >= 8)
+}
 
 export function publicSettings(): Settings {
   const s = load()

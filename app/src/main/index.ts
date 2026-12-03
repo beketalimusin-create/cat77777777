@@ -280,7 +280,7 @@ function handlers(): void {
   // Topic finder, step 1: YouTube search suggestions (free, about a second).
   h('topics:find', async (seed: string, language: string) => {
     const t0 = Date.now()
-    log('info', 'topics', `find "${String(seed).slice(0, 40)}" ${language}`)
+    log('info', 'topics', `find (${language})`)
     const searches = await suggestions(String(seed ?? ''), String(language || 'English'))
     log('info', 'topics', `${searches.length} searches in ${Date.now() - t0} ms`)
     if (!searches.length) throw new FriendlyError('YouTube has no search suggestions for this word. Try a shorter or more common word.')

@@ -199,6 +199,28 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.equal(R.validEmail('a@b.co'), true); assert.equal(R.validEmail('a@b'), false); assert.equal(R.validEmail(''), false); ok('form checks')
   assert.equal(R.nextConsentAction('off', false), 'skip'); assert.equal(R.nextConsentAction('on', false), 'send'); assert.equal(R.nextConsentAction('ask', false), 'ask')
   assert.equal(R.nextConsentAction('ask', true), 'skip'); assert.equal(R.nextConsentAction('on', true), 'send'); ok('consent: one question at a time, a second error while asking is dropped')
+  // final review fixes
+  const joined = R.withChat('The voice stage fails', 'BUYER: hi\n\nMAYA: '.padEnd(6000, 'x') + 'END')
+  assert.ok(joined.length <= 4000); assert.ok(joined.startsWith('The voice stage fails')); assert.ok(joined.endsWith('END')); assert.ok(R.validMessage(joined))
+  assert.equal(R.withChat('Only a message here', ''), 'Only a message here'); ok('a Maya conversation fits the 4000-character message limit, newest part kept')
+  const tl = '2026 INFO [queue] start 2026-12-03-ab12cd: Why Patton ran out of fuel\n2026 INFO [topics] find "Secret topic" English\n2026 INFO [topics] 3 searches in 20 ms\n2026 ERROR [voice] boom\n'
+  const st = R.stripTopics(tl)
+  assert.ok(!st.includes('Patton') && !st.includes('Secret topic')); assert.ok(st.includes('[queue] start 2026-12-03-ab12cd')); assert.ok(st.includes('3 searches')); assert.ok(st.includes('[voice] boom'))
+  const viaReport = JSON.parse(R.buildReport({ kind: 'error', install: 'u', version: '1', os: 'w', lang: 'en', licence: 'paid', stage: 'voice', error: 'x', log: tl }))
+  assert.ok(!viaReport.log.includes('Patton') && !viaReport.log.includes('Secret topic')); ok('video topics never reach a report, even from old logs')
+  assert.equal(R.redact('my key is gsk_abcdefghijklmnop1234 and xai-abcdefghijklmnop1234 pplx-abcdefghijklmnop1234 sk_abcdefghijklmnop1234 GOCSPX-abcdefghijklmnop12'), 'my key is gsk_… and xai-… pplx-… sk_… GOCSPX-…')
+  assert.equal(R.redact('Mistral key Zq9PlainKeyWithoutPrefix77 rejected', undefined, ['Zq9PlainKeyWithoutPrefix77', '', 'ab']), 'Mistral key [key] rejected')
+  const withSecret = R.buildReport({ kind: 'message', install: 'u', version: '1', os: 'w', lang: 'en', licence: 'paid', message: 'key Zq9PlainKeyWithoutPrefix77 fails', log: 'used Zq9PlainKeyWithoutPrefix77', secrets: ['Zq9PlainKeyWithoutPrefix77'] })
+  assert.ok(!withSecret.includes('Zq9Plain') && !withSecret.includes('secrets')); ok('keys of every provider hidden, stored keys by exact value')
+  assert.equal(R.redact('{"p":"C:\\\\Users\\\\Админ\\\\AppData\\\\x"}'), '{"p":"C:\\\\Users\\\\~\\\\AppData\\\\x"}'); ok('user name hidden in JSON-escaped paths')
+  const fa = R.fingerprint('render', "ENOENT: no such file, open 'C:\\Users\\Bob\\Videos\\2026-12-03-ab12cd\\cut.mp4'")
+  assert.equal(fa, R.fingerprint('render', "ENOENT: no such file, open 'C:\\Users\\Ann\\Videos\\2026-11-30-ff09e1\\cut.mp4'"))
+  assert.equal(R.fingerprint('render', 'ffmpeg exited: C:\\P\\2026-12-01-0a1b2c\\a.mp4 failed'), R.fingerprint('render', 'ffmpeg exited: D:/Q/2026-12-02-9f8e7d/a.mp4 failed'))
+  assert.equal(R.fingerprint('writer', 'Provider error: {"error":"overloaded","id":"req_8f3a9c2b1d"}'), R.fingerprint('writer', 'Provider error: {"error":"overloaded","id":"req_77aa00bb11"}'))
+  assert.notEqual(R.fingerprint('writer', 'Provider error: {"error":"overloaded"}'), R.fingerprint('writer', 'Provider error: {"error":"invalid model"}'))
+  assert.equal(R.fingerprint('voice', 'Timeout after 120 s'), 'b78390e5'); assert.equal(fa, '8ad9ad4f'); ok('one bug, one fingerprint: paths, ids and request ids ignored')
+  const cap = R.capHelp(Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'maya' : 'user', text: String(i).padEnd(3000, '.') })), 'L'.repeat(50000) + 'LAST')
+  assert.ok(cap.log.length <= 8000 && cap.log.endsWith('LAST')); assert.ok(cap.turns.map((t) => t.text).join('').length <= 12000); assert.ok(cap.turns.at(-1).text.startsWith('19')); ok('Maya question stays small: log 8 KB, history 12 KB')
 }
 
 // ---------- research.ts (network, optional) ----------

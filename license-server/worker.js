@@ -9,7 +9,7 @@
 const VALID = ['active', 'trialing', 'completed']
 const API = 'https://api.whop.com/api/v1'
 
-import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText } from './lib.js'
+import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES } from './lib.js'
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -147,8 +147,23 @@ async function telegram(env, text) {
   })
 }
 
-async function supportRoute(req, env) {
+// salted hash of the IP (IPv6: its /64), so R2 key names never hold a buyer's address
+async function ipHash(env, ip) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((env.KEY_SECRET || '') + '|' + ipBucket(ip)))
+  return [...new Uint8Array(d).slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// a daily counter for pings / new issues; true while under the cap (and counts this one)
+async function underCap(env, key, cap) {
+  const n = (await readJson(env.SUPPORT, key)) || 0
+  if (n >= cap) return false
+  await env.SUPPORT.put(key, String(n + 1))
+  return true
+}
+
+async function supportRoute(req, env, ctx) {
   if (!env.SUPPORT) return json({ ok: false, reason: 'not_configured' }, 500)
+  if (Number(req.headers.get('Content-Length') || 0) > 65536) return json({ ok: false, reason: 'too_big' }, 413)
   const raw = await req.text()
   if (new TextEncoder().encode(raw).length > 65536) return json({ ok: false, reason: 'too_big' }, 413)
   let body
@@ -158,13 +173,21 @@ async function supportRoute(req, env) {
   const r = v.report
   const now = new Date()
   const day = now.toISOString().slice(0, 10)
-  const ip = req.headers.get('CF-Connecting-IP') || 'unknown'
+  const ip = await ipHash(env, req.headers.get('CF-Connecting-IP') || 'unknown')
   const [ki, kp] = limitKeys(day, r.install, ip)
   const [ni, np] = await Promise.all([readJson(env.SUPPORT, ki), readJson(env.SUPPORT, kp)])
   if ((ni || 0) >= LIMIT_INSTALL || (np || 0) >= LIMIT_IP) return json({ ok: false, reason: 'limit' }, 429)
   await Promise.all([env.SUPPORT.put(ki, String((ni || 0) + 1)), env.SUPPORT.put(kp, String((np || 0) + 1))])
   await env.SUPPORT.put(`reports/${day}/${crypto.randomUUID()}.json`, JSON.stringify({ at: now.toISOString(), ...r }))
+  // stored: answer now, GitHub and Telegram run after the response (a slow GitHub never makes the app say "could not send")
+  const work = notify(env, r, day).catch(() => {})
+  if (ctx && ctx.waitUntil) ctx.waitUntil(work)
+  else await work
+  return json({ ok: true })
+}
 
+async function notify(env, r, day) {
+  const [kTg, kIssues] = capKeys(day)
   // errors: one issue per fingerprint, at most one "seen again" comment a day, Telegram only the first time
   const fpKey = r.kind === 'error' ? `fp/${r.fp}` : ''
   const known = fpKey ? await readJson(env.SUPPORT, fpKey) : null
@@ -172,12 +195,12 @@ async function supportRoute(req, env) {
   let saved = false
   if (env.GITHUB_TOKEN) {
     try {
-      if (!known || !known.issue) {
+      if ((!known || !known.issue) && (await underCap(env, kIssues, DAILY_ISSUES))) {
         const labels = [r.kind === 'message' ? 'support' : 'error-report']
         const issue = await github(env, 'issues', { title: issueTitle(r), body: issueBody(r), labels })
         issueUrl = issue.html_url
         if (fpKey) { await env.SUPPORT.put(fpKey, JSON.stringify({ issue: issue.number, url: issueUrl, lastComment: day })); saved = true }
-      } else if (known.lastComment !== day) {
+      } else if (known && known.issue && known.lastComment !== day) {
         await github(env, `issues/${known.issue}/comments`, { body: seenComment(r) })
         await env.SUPPORT.put(fpKey, JSON.stringify({ ...known, lastComment: day }))
       }
@@ -185,14 +208,13 @@ async function supportRoute(req, env) {
   }
   // no GitHub (no token yet, or it failed): still remember the fingerprint, so Telegram is not pinged again
   if (fpKey && !known && !saved) await env.SUPPORT.put(fpKey, JSON.stringify({ issue: 0, url: issueUrl, lastComment: day })).catch(() => {})
-  if (r.kind === 'message' || !known) {
+  if ((r.kind === 'message' || !known) && (await underCap(env, kTg, DAILY_TELEGRAM))) {
     try { await telegram(env, telegramText(r, issueUrl)) } catch { /* stored anyway */ }
   }
-  return json({ ok: true })
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url)
     const exp = /^\/whop\/experiences\/(exp_[A-Za-z0-9]{1,40})(\/reset)?\/?$/.exec(url.pathname)
     if (exp && req.method === 'GET' && !exp[2]) return keyRoute(req, env, exp[1], false)
@@ -205,7 +227,7 @@ export default {
         return file ? Response.redirect(`${url.origin}/updates/${encodeURIComponent(file)}`, 302) : json({ error: 'no release yet' }, 404)
       }
     }
-    if (req.method === 'POST' && url.pathname === '/support') return supportRoute(req, env)
+    if (req.method === 'POST' && url.pathname === '/support') return supportRoute(req, env, ctx)
     if (req.method !== 'POST' || url.pathname !== '/validate') return json({ error: 'not found' }, 404)
     if (!env.WHOP_API_KEY) return json({ valid: false, reason: 'not_configured' }, 500)
     let body

@@ -155,7 +155,7 @@ export class Queue {
     next.status = 'working'
     next.projectId = p.id
     this.save()
-    log('info', 'queue', `start ${p.id}: ${next.topic}`)
+    log('info', 'queue', `start ${p.id}`)
     void this.engine.start(p.id)
   }
 
