@@ -10,7 +10,7 @@ import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand, getLesson
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
-import { norm, noAngles, fitDescription, descWords, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
+import { norm, noAngles, fitDescription, descWords, sig, cleanTitle, titleMatches, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
 import { trimSilence, writeWav, pcmSeconds, normalise } from './audio'
 import { renderVideo, renderStillImage, prepareBrowser, ffTool } from './render'
@@ -1161,9 +1161,9 @@ export class Engine {
         const sigl = this.signal(p)
         if (sigl.aborted) throw new FriendlyError('Stopped.')
         const found = (await searchAll(q, isSpacey(p.brief.topic), sigl)).filter((c) => !used.has(c.pageUrl) && !used.has(c.full))
-        // Keep only candidates whose title shares a meaningful word with the query (catches "Gardner Symons" landscapes for "George Symons").
-        const words = sig(q)
-        let cands = found.filter((c) => c.source === 'nasa' || sig(c.title).some((w) => words.includes(w))).slice(0, 5)
+        // Keep only candidates whose title shares meaningful words with the query (catches "Gardner Symons" landscapes for
+        // "George Symons"); the free team, with no vision check, needs two shared words (see titleMatches).
+        let cands = found.filter((c) => c.source === 'nasa' || titleMatches(c.title, q, this.frugal())).slice(0, 5)
         if (!cands.length) continue
         let order = cands.map((_, i) => i)
         const thumbs = await Promise.all(cands.map((c) => thumbData(c.thumb, sigl)))
@@ -1393,13 +1393,6 @@ export class Engine {
   }
 }
 
-const STOP = new Set(['почему', 'зачем', 'когда', 'который', 'которые', 'после', 'перед', 'inside', 'behind', 'secret', 'untold', 'really', 'the', 'and', 'with', 'from', 'that', 'this', 'into', 'over', 'their', 'there', 'were', 'when', 'what', 'which', 'about', 'after', 'before', 'during', 'photo', 'image', 'portrait', 'picture', 'scene', 'view', 'file', 'jpg', 'png', 'jpeg', 'why', 'how', 'had', 'has', 'did', 'was', 'who'])
-function sig(t: string): string[] {
-  return String(t).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w))
-}
-function cleanTitle(t: string): string {
-  return t.replace(/\.(jpe?g|png|tiff?)$/i, '').replace(/[_]+/g, ' ').replace(/\s+-\s+NARA\s+-\s+\d+/i, '').replace(/\(cropped\)/i, '').replace(/\s+/g, ' ').trim().slice(0, 70)
-}
 // Proper names in the topic ("Why the Titanic's lookouts had no binoculars" -> ["Titanic"]), most specific first.
 function topicEntities(topic: string): string[] {
   // Capitalised words in any alphabet; question words at the start are in STOP, so the first word is kept

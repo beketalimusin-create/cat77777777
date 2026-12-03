@@ -76,6 +76,39 @@ const DESC: Record<string, DescWords> = {
 }
 export const descWords = (lang: string): DescWords => DESC[lang] ?? DESC.English
 
+// Archive titles: significant words (for matching a picture to the storyboard query) and clean captions.
+const STOP = new Set(['почему', 'зачем', 'когда', 'который', 'которые', 'после', 'перед', 'inside', 'behind', 'secret', 'untold', 'really', 'the', 'and', 'with', 'from', 'that', 'this', 'into', 'over', 'their', 'there', 'were', 'when', 'what', 'which', 'about', 'after', 'before', 'during', 'photo', 'image', 'portrait', 'picture', 'scene', 'view', 'file', 'jpg', 'png', 'jpeg', 'why', 'how', 'had', 'has', 'did', 'was', 'who'])
+export function sig(t: string): string[] {
+  return String(t).toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N} ]+/gu, ' ').split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w))
+}
+// Does an archive title fit the query? Without a vision check (strict: the free team) one shared word lets in a bee
+// photo tagged "panama" for the canal, so a query of two or more words needs two of them in the title.
+export function titleMatches(title: string, query: string, strict: boolean): boolean {
+  const words = sig(query)
+  if (!words.length) return false
+  const shared = new Set(sig(title).filter((w) => words.includes(w))).size
+  return shared >= (strict ? Math.min(2, words.length) : 1)
+}
+// A caption from an archive title, or '' when the title is only a file code ("jsc2019e036695").
+export function cleanTitle(t: string): string {
+  const s = t
+    .replace(/\.(jpe?g|png|tiff?|gif|webp)$/i, '')
+    .replace(/_+/g, ' ')
+    .replace(/\s+-\s+NARA\s+-\s+\d+/i, '')
+    .replace(/\(cropped\)/i, '')
+    .replace(/\s*\(\d{6,}\)/g, '') // Flickr photo numbers
+    .replace(/\s*\d{4}-\d{2}-\d{2}[-T ]\d{2}[.:]\d{2}[.:]\d{2}\s*Z?/g, '') // camera time stamps
+    .replace(/\s+/g, ' ')
+    .trim()
+  // Parts split by " - ": archive codes (AS11-36-5387, GPN-2000-001212 full) and parts repeated inside a longer part go.
+  const real = (x: string): boolean => x.split(/\s+/).some((w) => /^\p{L}{3,}/u.test(w) && !/\d/.test(w) && !/^(main|full|large|small|orig|original)$/i.test(w))
+  let parts = s.split(/\s+-\s+/).map((x) => x.trim()).filter(real)
+  parts = parts.filter((x, i) => !parts.some((y, j) => j !== i && y.length > x.length && y.toLowerCase().includes(x.toLowerCase())))
+  let out = parts.join(' - ')
+  if (out.length > 70) out = out.slice(0, 69).replace(/\s+\S*$/, '').replace(/[\s,;:(-]+$/, '') + '…'
+  return out
+}
+
 // On-screen words in the narration language.
 export type Labels = { chapter: string; ai: string; cta: string; sub: string }
 const LABELS: Record<string, Labels> = {

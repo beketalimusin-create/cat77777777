@@ -59,6 +59,25 @@ assert.equal(T.nextFreeReset(Date.UTC(2026, 11, 31, 23, 59)), Date.UTC(2027, 0, 
   assert.deepEqual(cli, { topics: ['Почему у Титаника не было биноклей'], defaults: { minutes: 4, language: 'Russian', shorts: 2, makeShort: true } })
   assert.equal(T.parseCli(['--inspect', 'x']), null); ok('command line: topics to the queue, short topics and unknown flags ignored')
 }
+{
+  // Free-team captions are archive titles: these came out raw on screen (hero recording 3 Dec 2026).
+  assert.equal(T.cleanTitle('jsc2019e036695'), ''); assert.equal(T.cleanTitle('372772main GPN-2000-001212 full'), ''); ok('a bare archive code gives no caption')
+  const as11 = T.cleanTitle('AS11-36-5387 - Apollo 11 - Apollo 11 Mission image - Lunar Module instrument panel')
+  assert.ok(!/AS11|\d{4}/.test(as11) && as11.includes('Lunar Module instrument panel'), as11); ok('NASA photo numbers and repeated parts dropped: ' + as11)
+  assert.equal(T.cleanTitle('Purple Hotel Brick, Allen Dorfman Assassination (50160590198)'), 'Purple Hotel Brick, Allen Dorfman Assassination')
+  assert.equal(T.cleanTitle('SS Monte Carlo near Coronado Shores, California (4320415303).jpg'), 'SS Monte Carlo near Coronado Shores, California'); ok('Flickr numbers dropped')
+  assert.equal(T.cleanTitle('Megalopta genalis, back, panama 2014-09-19-16.42.09 Z'), 'Megalopta genalis, back, panama'); ok('camera time stamps dropped')
+  assert.equal(T.cleanTitle('Theodore Roosevelt (1858-1919) portrait'), 'Theodore Roosevelt (1858-1919) portrait'); ok('years in brackets kept')
+  const long = 'Apollo 11 Lunar Module Eagle in landing configuration in lunar orbit from the Command Module Columbia'
+  const c = T.cleanTitle(long)
+  assert.ok(c.length <= 70 && long.startsWith(c.replace(/…$/, '')) && /(^|\s)\S+$/.test(c) && long.split(' ').includes(c.replace(/…$/, '').split(' ').at(-1)), c); ok('long titles end on a whole word: ' + c)
+  // Without a vision check (free team) one shared word is not enough: a bee "panama" photo for the canal, a hotel brick for "assassination".
+  assert.equal(T.titleMatches('Megalopta genalis, M, back, panama, barocolorado', 'Panama Canal construction', true), false)
+  assert.equal(T.titleMatches('Purple Hotel Brick, Allen Dorfman Assassination', 'McKinley assassination', true), false)
+  assert.equal(T.titleMatches('Panama Canal construction workers arrival', 'Panama Canal construction', true), true)
+  assert.equal(T.titleMatches('Edith Roosevelt - Brady-Handy', 'Roosevelt', true), true); ok('free team: a picture must share two words with a two-word query')
+  assert.equal(T.titleMatches('Purple Hotel Brick, Allen Dorfman Assassination', 'McKinley assassination', false), true); ok('with a vision check one shared word still makes a candidate')
+}
 
 {
   // A Russian video got English headings in its YouTube description (hero recording 3 Dec 2026).
