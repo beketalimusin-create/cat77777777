@@ -3,6 +3,8 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
 
 const LINKS = {
+  // the site's own address for the preview image and language links (Namecheap hosting, SSL.com certificate)
+  site: process.env.SITE || 'https://thesmartestcat.com',
   buy_url: 'https://whop.com/smartcatalgo-com/the-smartest-cat',
   trial_url: 'https://smartest-cat-license.thesmartestcat.workers.dev/download',
   ga_id: '', // Google Analytics measurement ID (G-XXXXXXX): empty means no analytics at all
@@ -31,4 +33,9 @@ for (const lang of langs) {
   if (lang === langs[0]) writeFileSync('dist/index.html', html) // the root shows the first language until translations exist
 }
 writeFileSync('dist/_headers', '/assets/*\n  Cache-Control: public, max-age=604800\n/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n')
+// the same cache rules for the Namecheap (LiteSpeed/Apache) hosting; _headers is Cloudflare-only
+const htCache = (age, extra = '') => `<IfModule mod_headers.c>\nHeader set Cache-Control "public, max-age=${age}${extra}"\n</IfModule>\n`
+writeFileSync('dist/.htaccess', 'DirectoryIndex index.html\nOptions -Indexes\nAddType font/woff2 .woff2\nAddType image/webp .webp\nAddType video/mp4 .mp4\n')
+writeFileSync('dist/assets/.htaccess', htCache(604800))
+writeFileSync('dist/vendor/.htaccess', htCache(31536000, ', immutable'))
 console.log('built', langs.join(', '))
