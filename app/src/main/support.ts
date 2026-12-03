@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { LICENSE_ENDPOINT } from './config'
 import { logDir, log } from './log'
-import { buildReport, capHelp, fingerprint, nextConsentAction, redact, shouldSend, validEmail, validMessage, withChat, type Report } from './report'
+import { buildReport, capHelp, consentCopy, fingerprint, nextConsentAction, redact, shouldSend, validEmail, validMessage, withChat, type Report } from './report'
 import { errorReports, installId, licenseState, markReportSent, modelFor, publicSettings, reportsSent, storedSecrets, update } from './settings'
 import { FriendlyError, chat, isFreeModel, missingProviders } from './ai'
 import { AGENTS } from './agents'
@@ -66,11 +66,6 @@ export async function sendMessage(m: DevMessage): Promise<true> {
 // Error reports: the buyer is asked once (main window dialog); the answer is saved. While the question is open,
 // other errors are dropped. The same error (fingerprint) goes out at most once a day.
 let asking = false
-const COPY: Record<string, { q: string; d: string; yes: string; no: string }> = {
-  en: { q: 'Something went wrong. Send error reports to the developer automatically?', d: 'They contain the error, the app version and the log, without your keys, topics or files. You can turn this off in Settings.', yes: 'Yes, send', no: 'No' },
-  ru: { q: 'Что-то пошло не так. Отправлять отчёты об ошибках разработчику автоматически?', d: 'В них ошибка, версия программы и журнал, без ваших ключей, тем и файлов. Это можно выключить в настройках.', yes: 'Да, отправлять', no: 'Нет' },
-}
-
 export async function reportError(stage: string, message: string, model?: string): Promise<void> {
   try {
     const action = nextConsentAction(errorReports(), asking)
@@ -78,10 +73,13 @@ export async function reportError(stage: string, message: string, model?: string
     if (action === 'ask') {
       asking = true
       try {
-        const c = COPY[publicSettings().uiLang] ?? COPY.en
+        const c = consentCopy(publicSettings().uiLang)
         const w = getWin()
         const opts = { type: 'question' as const, buttons: [c.yes, c.no], defaultId: 0, cancelId: 1, message: c.q, detail: c.d, noLink: true }
+        // On Windows the native box takes a full-screen window out of full screen: put it back after the answer.
+        const full = !!w?.isFullScreen()
         const r = w ? await dialog.showMessageBox(w, opts) : await dialog.showMessageBox(opts)
+        if (full && w && !w.isDestroyed() && !w.isFullScreen()) w.setFullScreen(true)
         update({ errorReports: r.response === 0 ? 'on' : 'off' })
         getWin()?.webContents.send('engine', { type: 'settings', settings: publicSettings() })
         if (r.response !== 0) return

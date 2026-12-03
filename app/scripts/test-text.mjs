@@ -220,6 +220,13 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.equal(R.redact('key CAT-ABC123xyz-ABCDEFGHIJ sk-abcdefghijklmnopqrst'), 'key [licence] sk-…'); ok('licence and API keys hidden')
   assert.equal(R.fingerprint('voice', 'Timeout after 120 s'), R.fingerprint('voice', 'Timeout after 95 s')); ok('fingerprint ignores numbers')
   assert.notEqual(R.fingerprint('voice', 'x'), R.fingerprint('render', 'x')); assert.equal(R.fingerprint('voice', 'Timeout after 120 s'), 'b78390e5'); ok('fingerprint vector')
+  // The error-report question came up in English for 10 of the 12 interface languages (hero recording 3 Dec 2026).
+  const en = R.consentCopy('en')
+  for (const l of ['ru', 'es', 'pt', 'de', 'fr', 'it', 'tr', 'hi', 'id', 'ja', 'ko']) {
+    const c = R.consentCopy(l)
+    assert.ok(c.q !== en.q && c.d !== en.d && c.yes !== en.yes && c.no, l)
+  }
+  assert.equal(R.consentCopy('xx').q, en.q); ok('error-report question in every interface language')
   const big = 'Ошибка 🐱 строка\n'.repeat(200000)
   const j = R.buildReport({ kind: 'error', install: 'u', version: '1.0.4', os: 'win', lang: 'ru', licence: 'trial', stage: 'voice', error: 'x', log: big })
   assert.ok(Buffer.byteLength(j, 'utf8') <= 60000); assert.ok(!j.includes('\uFFFD')); assert.ok(JSON.parse(j).log.endsWith('строка\n')); assert.ok(Buffer.byteLength(j, 'utf8') > 50000, 'most of the room is used by the log'); ok('report under 60 KB, newest log lines kept, no broken characters')

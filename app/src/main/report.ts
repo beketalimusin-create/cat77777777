@@ -135,3 +135,22 @@ export function nextConsentAction(setting: ErrorReports, asking: boolean): 'send
   if (setting === 'ask' && !asking) return 'ask'
   return 'skip'
 }
+
+// The one-time question before error reports are sent, in the interface language (native dialog, so not the
+// renderer's dictionary).
+export type ConsentCopy = { q: string; d: string; yes: string; no: string }
+const CONSENT: Record<string, ConsentCopy> = {
+  en: { q: 'Something went wrong. Send error reports to the developer automatically?', d: 'They contain the error, the app version and the log, without your keys, topics or files. You can turn this off in Settings.', yes: 'Yes, send', no: 'No' },
+  ru: { q: 'Что-то пошло не так. Отправлять отчёты об ошибках разработчику автоматически?', d: 'В них ошибка, версия программы и журнал, без ваших ключей, тем и файлов. Это можно выключить в настройках.', yes: 'Да, отправлять', no: 'Нет' },
+  es: { q: 'Algo salió mal. ¿Enviar los informes de errores al desarrollador automáticamente?', d: 'Incluyen el error, la versión de la app y el registro, sin tus claves, temas ni archivos. Puedes desactivarlo en Ajustes.', yes: 'Sí, enviar', no: 'No enviar' },
+  pt: { q: 'Algo deu errado. Enviar relatórios de erro ao desenvolvedor automaticamente?', d: 'Eles contêm o erro, a versão do app e o registro, sem suas chaves, temas ou arquivos. Você pode desativar isso nas Configurações.', yes: 'Sim, enviar', no: 'Não' },
+  de: { q: 'Etwas ist schiefgelaufen. Fehlerberichte automatisch an den Entwickler senden?', d: 'Sie enthalten den Fehler, die App-Version und das Protokoll, ohne deine Schlüssel, Themen oder Dateien. Du kannst das in den Einstellungen ausschalten.', yes: 'Ja, senden', no: 'Nein' },
+  fr: { q: 'Un problème est survenu. Envoyer automatiquement les rapports d’erreur au développeur ?', d: 'Ils contiennent l’erreur, la version de l’app et le journal, sans vos clés, sujets ni fichiers. Vous pouvez désactiver cela dans les Paramètres.', yes: 'Oui, envoyer', no: 'Non' },
+  it: { q: 'Qualcosa è andato storto. Inviare automaticamente i rapporti di errore allo sviluppatore?', d: 'Contengono l’errore, la versione dell’app e il registro, senza le tue chiavi, i temi o i file. Puoi disattivarlo nelle Impostazioni.', yes: 'Sì, invia', no: 'No, grazie' },
+  tr: { q: 'Bir şeyler ters gitti. Hata raporları geliştiriciye otomatik gönderilsin mi?', d: 'Raporlarda hata, uygulama sürümü ve günlük bulunur; anahtarların, konuların ve dosyaların bulunmaz. Bunu Ayarlar’dan kapatabilirsin.', yes: 'Evet, gönder', no: 'Hayır' },
+  hi: { q: 'कुछ गड़बड़ हो गई। क्या त्रुटि रिपोर्ट अपने आप डेवलपर को भेजी जाएँ?', d: 'इनमें त्रुटि, ऐप का संस्करण और लॉग होता है, आपकी कुंजियाँ, विषय या फ़ाइलें नहीं। इसे सेटिंग्स में बंद कर सकते हैं।', yes: 'हाँ, भेजें', no: 'नहीं' },
+  id: { q: 'Terjadi masalah. Kirim laporan galat ke pengembang secara otomatis?', d: 'Isinya galat, versi aplikasi, dan log, tanpa kunci, topik, atau file Anda. Anda bisa mematikannya di Pengaturan.', yes: 'Ya, kirim', no: 'Tidak' },
+  ja: { q: '問題が発生しました。エラーレポートを開発者に自動で送信しますか?', d: 'エラー、アプリのバージョン、ログが含まれます。キー、テーマ、ファイルは含まれません。設定でオフにできます。', yes: 'はい、送信する', no: 'いいえ' },
+  ko: { q: '문제가 발생했습니다. 오류 보고서를 개발자에게 자동으로 보낼까요?', d: '오류, 앱 버전, 로그가 포함되며 키, 주제, 파일은 포함되지 않습니다. 설정에서 끌 수 있습니다.', yes: '예, 보내기', no: '아니요' },
+}
+export const consentCopy = (lang: string | undefined): ConsentCopy => CONSENT[lang ?? ''] ?? CONSENT.en
