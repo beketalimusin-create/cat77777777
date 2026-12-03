@@ -226,3 +226,13 @@ App: C:\AgentStudio\app (electron-vite react-ts, Electron 44, React 19, Remotion
 - CLI checked in a dev profile: --make queued the topic with --minutes/--language/--shorts.
 - Installer rebuilt and installed silently (exit 0).
 
+
+## 3 Dec 2026: version 1.0.3 (8 paid features from the GitHub competitor review)
+- Feed preview, cost card, X and LinkedIn posts; video from a link; redo one block or scene with words + locks;
+  word captions in the long video (optional); competitor topic radar (buyer's YouTube Data API key);
+  learn from your own channel (optional yt-analytics.readonly permission). All paid licence only.
+- 54 checks pass (npm test). Packaged build starts; installer uploaded to R2 and verified (download SHA-512 equals
+  latest.yml), then latest.yml published. /download points at 1.0.3.
+- Not run live: the AI calls of redo/radar idea, the radar and channel reads against real YouTube data.
+- For the built-in Google client, the watch-time option needs YouTube Analytics API enabled and the
+  yt-analytics.readonly scope on the consent screen.
