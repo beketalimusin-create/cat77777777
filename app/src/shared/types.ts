@@ -46,6 +46,7 @@ export interface Brief {
   voice: string
   auto?: boolean           // autopilot (queue): the team approves its own reviews
   sourceUrl?: string       // paid: a page the video is built on (video from a link)
+  captions?: boolean       // paid: word-by-word captions burned into the long video too (off by default)
 }
 
 export interface MainSource { title: string; url: string; publisher: string; text: string }

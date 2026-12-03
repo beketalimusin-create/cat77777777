@@ -479,7 +479,7 @@ function NewProject(): React.JSX.Element {
     if (link && !/^https?:\/\/\S+\.\S+/.test(link)) return toast('error', t('Paste the full link, starting with https://'))
     if (!link && b.topic.trim().length < 8) return toast('error', t('Describe the topic in a few words.'))
     if (!settings?.hasKey) return toast('error', t('Connect an AI provider in Settings first.'))
-    const p = await call<Project>('project:create', { ...b, sourceUrl: link || undefined }, budget)
+    const p = await call<Project>('project:create', { ...b, sourceUrl: link || undefined, captions: paid && b.captions ? true : undefined }, budget)
     set({ current: p.id, panel: { kind: 'none' }, draftTopic: '' })
     await call('project:start', p.id)
     if (trial) set({ settings: await call<Settings>('settings:get') })
@@ -534,6 +534,12 @@ function NewProject(): React.JSX.Element {
         ) : null}
       </div>
       {b.makeShort && (b.shorts ?? 1) > 1 ? <small className="muted">{t('The first Short is cut from the opening, the others from the chapters.')}</small> : null}
+      {paid ? (
+        <label className="check">
+          <input type="checkbox" checked={!!b.captions} onChange={(e) => setB({ ...b, captions: e.target.checked })} /> {t('Big word-by-word captions in the long video too')}
+          <small className="muted"> {t('(YouTube captions from the .srt file are always made)')}</small>
+        </label>
+      ) : null}
       <div className="row">
         <label className="field">
           <span>{t('Budget limit for this video (USD)')}</span>

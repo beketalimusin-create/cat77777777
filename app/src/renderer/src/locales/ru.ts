@@ -375,6 +375,8 @@ const ru: Locale = {
     'This block has no scene.': 'У этого блока нет сцены.',
     'Rewriting one block': 'Переписываю один блок',
     'Choosing a new scene': 'Выбираю новую сцену',
+    'Big word-by-word captions in the long video too': 'Крупные субтитры по словам и в длинном видео',
+    '(YouTube captions from the .srt file are always made)': '(субтитры YouTube из файла .srt делаются всегда)',
     'Main source (link), optional': 'Главный источник (ссылка), необязательно',
     'An article or a Wikipedia page. The video is built on it, and Theo checks it against other sources. With a link, the topic can stay empty.': 'Статья или страница Википедии. Видео строится на ней, а Тео сверяет её с другими источниками. Если есть ссылка, тему можно не писать.',
     'Paste the full link, starting with https://': 'Вставьте полную ссылку, начиная с https://',

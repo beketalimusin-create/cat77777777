@@ -202,7 +202,7 @@ const musicVolume = (fr: number, voice: VideoProps['voice'], base: number): numb
 
 // Word-by-word captions (Shorts): 1-3 words at a time in the lower middle, the spoken word in the accent colour and a
 // little bigger; each chunk pops in. Heavy outline so it reads over any picture.
-const WordCaptions: React.FC<{ chunks: WordChunk[]; scenes: Scene[] }> = ({ chunks, scenes }) => {
+const WordCaptions: React.FC<{ chunks: WordChunk[]; scenes: Scene[]; vertical: boolean }> = ({ chunks, scenes, vertical }) => {
   const fr = useCurrentFrame(), { fps } = useVideoConfig()
   const { acc, head } = useLook()
   const t = fr / FPS
@@ -212,17 +212,20 @@ const WordCaptions: React.FC<{ chunks: WordChunk[]; scenes: Scene[] }> = ({ chun
   const serif = head === S
   // Out of the way of the big text: high on the title (its headline sits low), low on quote and number cards (centred).
   const sc = scenes.find((x) => t >= x.at && t < x.at + x.dur)
-  const bottom = sc?.type === 'title' || sc?.type === 'chapter' ? 1240 : sc && ['quote', 'stat', 'card'].includes(sc.type) ? 300 : 640
-  // A long single word (German, Russian) shrinks so it stays inside the 960 px caption width.
+  // 16:9: above the caption box on pictures, under the centred text on cards, high on the title and chapter screens.
+  const top = sc?.type === 'title' || sc?.type === 'chapter'
+  const card = !!sc && ['quote', 'stat', 'card'].includes(sc.type)
+  const bottom = vertical ? (top ? 1240 : card ? 300 : 640) : top ? 800 : card ? 60 : 170
+  // A long single word (German, Russian) shrinks so it stays inside the caption width.
   const longest = Math.max(...c.words.map((w) => [...w.w].length))
-  const k = Math.min(1, 15 / Math.max(1, longest))
+  const k = Math.min(1, 15 / Math.max(1, longest)) * (vertical ? 1 : 0.68)
   return (
     <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'flex-end', paddingBottom: bottom, pointerEvents: 'none' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0 22px', maxWidth: 960, transform: `scale(${0.82 + 0.18 * pop})`, opacity: Math.min(1, pop * 1.6) }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: vertical ? '0 22px' : '0 16px', maxWidth: vertical ? 960 : 1400, transform: `scale(${0.82 + 0.18 * pop})`, opacity: Math.min(1, pop * 1.6) }}>
         {c.words.map((w, i) => {
           const on = t >= w.at && (i === c.words.length - 1 || t < c.words[i + 1].at)
           return (
-            <span key={i} style={{ fontFamily: head, fontWeight: serif ? 700 : 400, fontSize: (on ? 104 : 92) * k, lineHeight: 1.08, textTransform: 'uppercase', color: on ? acc : '#fff', WebkitTextStroke: '10px #000', paintOrder: 'stroke fill', textShadow: '0 6px 18px rgba(0,0,0,.55)', letterSpacing: 1 }}>{w.w}</span>
+            <span key={i} style={{ fontFamily: head, fontWeight: serif ? 700 : 400, fontSize: (on ? 104 : 92) * k, lineHeight: 1.08, textTransform: 'uppercase', color: on ? acc : '#fff', WebkitTextStroke: vertical ? '10px #000' : '8px #000', paintOrder: 'stroke fill', textShadow: '0 6px 18px rgba(0,0,0,.55)', letterSpacing: 1 }}>{w.w}</span>
           )
         })}
       </div>
@@ -251,7 +254,7 @@ export const VideoComp: React.FC<VideoProps & { vertical: boolean }> = (props) =
           <Img src={brand.logo} style={{ width: vertical ? 120 : 96, height: vertical ? 120 : 96, objectFit: 'contain', opacity: 0.82 }} />
         </AbsoluteFill>
       ) : null}
-      {vertical && words?.length ? <WordCaptions chunks={words} scenes={scenes} /> : null}
+      {words?.length ? <WordCaptions chunks={words} scenes={scenes} vertical={vertical} /> : null}
       {cta ? (
         <Sequence from={Math.max(0, f(total - 3.2))} layout="none">
           <AbsoluteFill style={{ alignItems: 'center', justifyContent: vertical ? 'flex-end' : 'center', paddingBottom: vertical ? 520 : 0 }}>

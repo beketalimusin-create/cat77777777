@@ -1255,7 +1255,8 @@ export class Engine {
     const url = (a?: Asset): string | undefined => (a && a.file ? fileUrl('p', `${p.id}/${a.file}`) : undefined)
     const scenes: any[] = []
     const voice: any[] = []
-    // Shorts get word-by-word captions (Settings → Channel look), the long video does not (YouTube captions are the .srt).
+    // Shorts get word-by-word captions (Settings → Channel look). The long video gets them only when the brief asks
+    // (paid option); YouTube's own captions always come from the .srt.
     const words: WordChunk[] = []
     // Channel look (Settings → Channel look): a logo sting before the long video, an end card after it.
     const br = getBrand()
@@ -1296,7 +1297,7 @@ export class Engine {
       const video = a?.video ? fileUrl('p', `${p.id}/${a.video}`) : undefined
       scenes.push({ at: first ? intro : t, dur: first ? dur + t - intro : dur, type, img, video, seconds: a?.seconds, caption, overlay: first ? firstTitle : type === 'card' ? shot?.caption || '' : shot?.overlay ?? '', sub: shot?.sub ?? '', credit: a?.credit ?? '', ai: !!a?.ai, aiLabel: L.ai, num: n++, blockId: blk.id })
       voice.push({ src: fileUrl('p', `${p.id}/${v.file}`), at: t, dur: v.duration, blockId: blk.id })
-      if (short !== false && br.words) words.push(...wordChunks(blk.text, LANG_CODE[p.brief.language] ?? 'en', t, v.duration))
+      if (short !== false ? br.words : !!p.brief.captions && this.paidProject(p)) words.push(...wordChunks(blk.text, LANG_CODE[p.brief.language] ?? 'en', t, v.duration))
       t += dur
     }
     let firstTitle = sc.title

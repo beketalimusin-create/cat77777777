@@ -315,7 +315,7 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   h('project:create', async (brief, budget) => {
     if (await licensed()) return engine.create(brief, budget)
     if (trialProjectId()) throw new Error('The free trial video is already made. Buy a licence to make more videos.')
-    const p = engine.create({ ...brief, sourceUrl: undefined, minutes: Math.min(3, Number(brief.minutes) || 2) }, budget, true)
+    const p = engine.create({ ...brief, sourceUrl: undefined, captions: undefined, minutes: Math.min(3, Number(brief.minutes) || 2) }, budget, true)
     setTrialProject(p.id)
     return p
   })
