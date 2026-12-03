@@ -327,7 +327,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .conv-track-clip { overflow: hidden; margin: 0 calc(var(--gut) * -1); -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 @media (min-width: 900px) { .conv-track-clip { margin: 0; grid-row: 1; } }
 
-/* calm version: set on <html> by the head script when the system asks for less motion (?motion=1 overrides) */
+/* calm version: only with ?motion=0: the owner wants the full motion even when Windows animation effects are off */
 .rm *, .rm *::before, .rm *::after { animation: none !important; transition: none !important; }
 .rm .conv-pin { height: auto; }
 .rm .conv-stage { display: block; }
