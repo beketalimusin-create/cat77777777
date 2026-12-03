@@ -334,6 +334,13 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .rm .conv-track-clip, .rm .belt { display: none; }
 .rm .stations { gap: 48px; }
 .rm .station { grid-area: auto; }
+.rm .station > .seat { width: min(62vw, 230px); margin-bottom: 6px; }
+@media (min-width: 900px) {
+  .rm .stations { max-width: 980px; margin: 0 auto; gap: 56px; }
+  .rm .station { grid-template-columns: 300px minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .rm .station > .seat { grid-column: 1; grid-row: 1 / span 3; width: 100%; margin: 0; }
+  .rm .station > :not(.seat) { grid-column: 2; }
+}
 
 /* app: real screenshots, one tab per step where the team waits for the user */
 .app { max-width: var(--max); margin: 0 auto; padding: 96px var(--gut) 40px; display: grid; gap: 30px; }

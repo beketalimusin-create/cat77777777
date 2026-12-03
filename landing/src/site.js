@@ -174,6 +174,9 @@
   })
 
   if (RM || !window.gsap) {
+    // calm version: no scrolling strip, so each cat sits beside its own step (seats and stations share one order)
+    const calmSeats = $$('.conv-track .seat')
+    $$('.station').forEach((st, i) => { if (calmSeats[i]) st.prepend(calmSeats[i]) })
     bars.forEach((b, i) => b.style.setProperty('--h', (0.25 + 0.7 * Math.abs(Math.sin(i * 0.7))).toFixed(2)))
     return
   }
