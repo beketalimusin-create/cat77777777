@@ -118,3 +118,9 @@ export function refreshBalance(): void {
 export const currentProject = (s: State): Project | undefined => s.projects.find((p) => p.id === s.current)
 export const money = (v: number): string => '$' + (v < 0.1 ? v.toFixed(3) : v.toFixed(2))
 
+// Paid features: a valid licence, or a developer build (no licence needed).
+export function usePaid(): boolean {
+  const meta = useStore((s) => s.meta)
+  const lic = useStore((s) => s.settings?.license.status)
+  return !meta?.licenseRequired || lic === 'valid'
+}

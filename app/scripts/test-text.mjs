@@ -108,6 +108,17 @@ assert.ok(xml.includes('<file id="file-1"/>'), 'second use of a picture refers t
 assert.ok(xml.includes('<start>12</start><end>108</end>'), 'voice at 0.4 s for 3.2 s = frames 12-108'); ok('voice clip frames')
 assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</value>')); ok('names escaped, music level kept')
 
+// ---------- social posts (text.ts) and labels (shared/format.ts) ----------
+{
+  const F = await load('src/shared/format.ts')
+  assert.equal(F.costLabel(0), '$0'); assert.equal(F.costLabel(0.004), 'under $0.01'); assert.equal(F.costLabel(0.493), '$0.49'); assert.equal(F.costLabel(NaN), '$0'); ok('cost label: $0, under a cent, two decimals, never NaN')
+  assert.equal(F.clockLabel(429), '7:09'); assert.equal(F.clockLabel(3725), '1:02:05'); assert.equal(F.clockLabel(-1), '0:00'); ok('clock label like YouTube')
+  const x = T.cleanXPost('word '.repeat(80) + '#a #b #c #d')
+  assert.ok(x.length <= 270 && !/\s$/.test(x), 'X post fits'); ok('X post cut on a word, max 270: ' + x.length)
+  assert.equal(T.cleanXPost('Hi #a #b #c').match(/#/g).length, 2); ok('X post keeps 2 hashtags')
+  assert.ok(!/\n{3}/.test(T.cleanLinkedin('a\n\n\n\nb'))); assert.ok(T.cleanLinkedin('w '.repeat(900)).length <= 1300); ok('LinkedIn post tidy and under 1300')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

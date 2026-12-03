@@ -92,6 +92,8 @@ export interface Packaging {
   thumbText: string[]
   chapters: string        // YouTube chapters text
   aiUse: boolean
+  xPost?: string          // paid licence only: a post for X
+  linkedin?: string       // paid licence only: a post for LinkedIn
 }
 
 export interface CostEntry { agent: AgentId; model: string; usd: number; tokensIn: number; tokensOut: number; at: number; stage: StageId }

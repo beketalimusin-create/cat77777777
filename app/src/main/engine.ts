@@ -9,7 +9,7 @@ import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand } from './
 import { log } from './log'
 import { wikiSources } from './research'
 import { FREE_FALLBACKS } from './presets'
-import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, type WordChunk } from './text'
+import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
 import { trimSilence, writeWav, pcmSeconds, normalise } from './audio'
 import { renderVideo, renderStillImage, prepareBrowser, ffTool } from './render'
@@ -688,10 +688,15 @@ export class Engine {
       const sc = p.script!
       const r = await this.ask(p, 'packager', id, PROMPTS.package,
         `Video: ${sc.title}\nAngle: ${p.chosenAngle?.angle}\nSummary: ${p.research?.summary}\nChapters: ${sc.chapters.map((c) => c.title).join('; ')}`,
-        (v) => ({ titles: (v.titles ?? []).map(String).slice(0, 3), description: String(v.description ?? ''), tags: (v.tags ?? []).map(String).slice(0, 15), thumbText: (v.thumbText ?? []).map(String).slice(0, 4) }),
-        { maxTokens: 1500, temperature: 0.7, label: 'Writing title and description' })
+        (v) => ({ titles: (v.titles ?? []).map(String).slice(0, 3), description: String(v.description ?? ''), tags: (v.tags ?? []).map(String).slice(0, 15), thumbText: (v.thumbText ?? []).map(String).slice(0, 4), xPost: cleanXPost(v.xPost ?? ''), linkedin: cleanLinkedin(v.linkedin ?? '') }),
+        { maxTokens: 2200, temperature: 0.7, label: 'Writing title and description' })
       const doc = this.buildTimeline(p, false)
       p.packaging = { titles: r.titles.length ? r.titles : [sc.title], description: r.description, tags: r.tags, thumbText: r.thumbText.length ? r.thumbText : ['WATCH'], chapters: this.chapters(doc), aiUse: (p.assets ?? []).some((a) => a.ai) }
+      // Posts for X and LinkedIn: a paid feature, so never kept for the free trial video.
+      if (!p.trial && p.id !== trialProjectId()) {
+        if (r.xPost) p.packaging.xPost = r.xPost
+        if (r.linkedin) p.packaging.linkedin = r.linkedin
+      }
       // Thumbnails: the two best photos with two text options.
       const photos = (p.assets ?? []).filter((a) => a.source !== 'none')
       const thumbs: string[] = []
@@ -1241,7 +1246,7 @@ export class Engine {
     const k = p.packaging
     if (!k) return
     const credits = [...new Set((p.assets ?? []).filter((a) => a.source !== 'none' && !a.ai).map((a) => `${a.author} · ${a.license} · ${a.pageUrl.replace(/^https?:\/\/(www\.)?/, '')}`))]
-    const txt = `TITLE OPTIONS\n${k.titles.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nDESCRIPTION\n${k.description}\n\nCHAPTERS\n${k.chapters}\n\nSOURCES\n${(p.research?.sources ?? []).map((s) => `- ${s.title}, ${s.publisher}: ${s.url}`).join('\n')}\n\nIMAGE CREDITS\n${credits.join('\n') || '-'}\n\nMUSIC\n${p.music?.credit ?? '-'}\n\nTAGS\n${k.tags.join(', ')}\n\nYOUTUBE STUDIO\nAI use (altered or synthetic content): ${k.aiUse ? 'YES: the video contains AI illustrations, labelled on screen.' : 'No realistic AI scenes. The narration voice is synthetic, which does not need the label.'}\nCaptions: upload ${dir}/captions.srt\n`
+    const txt = `TITLE OPTIONS\n${k.titles.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\nDESCRIPTION\n${k.description}\n\nCHAPTERS\n${k.chapters}\n\nSOURCES\n${(p.research?.sources ?? []).map((s) => `- ${s.title}, ${s.publisher}: ${s.url}`).join('\n')}\n\nIMAGE CREDITS\n${credits.join('\n') || '-'}\n\nMUSIC\n${p.music?.credit ?? '-'}\n\nTAGS\n${k.tags.join(', ')}\n\nYOUTUBE STUDIO\nAI use (altered or synthetic content): ${k.aiUse ? 'YES: the video contains AI illustrations, labelled on screen.' : 'No realistic AI scenes. The narration voice is synthetic, which does not need the label.'}\nCaptions: upload ${dir}/captions.srt\n${k.xPost ? `\nX POST\n${k.xPost}\n` : ''}${k.linkedin ? `\nLINKEDIN POST\n${k.linkedin}\n` : ''}`
     fs.mkdirSync(path.join(this.dir(p), dir), { recursive: true })
     fs.writeFileSync(path.join(this.dir(p), dir, 'upload.txt'), txt)
   }

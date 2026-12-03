@@ -134,6 +134,26 @@ export function socialCaption(title: string, tags: string[]): string {
   return [title.trim(), hash.join(' ')].filter(Boolean).join('\n\n')
 }
 
+// Cut on the last space before max, without a dangling comma or dash at the end.
+function cutWords(t: string, max: number): string {
+  if (t.length <= max) return t
+  const cut = t.slice(0, max + 1)
+  const sp = cut.lastIndexOf(' ')
+  return (sp > max * 0.6 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[\s,;:–—-]+$/u, '')
+}
+
+// X post from Leo: at most 2 hashtags (a hashtag wall reads as spam) and 270 characters, cut on a word.
+export function cleanXPost(s: string): string {
+  let tags = 0
+  const t = String(s ?? '').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, (m) => (++tags <= 2 ? m : '')).replace(/[ \t]+/g, ' ').trim()
+  return cutWords(t, 270)
+}
+
+// LinkedIn post from Leo: short paragraphs, at most 1300 characters (the part shown before "see more" and a bit).
+export function cleanLinkedin(s: string): string {
+  return cutWords(String(s ?? '').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), 1300)
+}
+
 // Command line for scripts and AI agents: SmartestCatAI.exe --make "topic" [--make "another"] [--minutes 6]
 // [--language Russian] [--shorts 2] [--budget 3]. The topics go to the queue (autopilot) of the running app.
 export const CLI_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'German', 'French', 'Italian', 'Russian', 'Turkish', 'Hindi', 'Indonesian', 'Japanese', 'Korean']

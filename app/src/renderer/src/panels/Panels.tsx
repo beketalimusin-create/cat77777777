@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { AgentId, AgentInfo, Brief, Cap, Estimate, ModelInfo, Project, ProviderInfo, QueueDefaults, QueueState, Script, Packaging, Settings, VoiceInfo } from '../../../shared/types'
-import { call, get, set, useStore, currentProject, money, toast, refreshBalance } from '../store'
+import { call, get, set, useStore, currentProject, money, toast, refreshBalance, usePaid } from '../store'
 import { t, tr, roleOf, descOf, stageTitle, LANGS } from '../i18n'
+import { FeedPreview, CostCard, SocialPosts } from './Growth'
 
 // ---------------- Sidebar ----------------
 export function Sidebar(): React.JSX.Element {
@@ -901,6 +902,7 @@ function Video({ id, file }: { id: string; file: string }): React.JSX.Element {
 
 function FinalGate({ p }: { p: Project }): React.JSX.Element {
   const [k, setK] = useState<Packaging>(() => JSON.parse(JSON.stringify(p.packaging)))
+  const paid = usePaid()
   return (
     <div className="form">
       <h2>{t('Final review')}</h2>
@@ -924,6 +926,13 @@ function FinalGate({ p }: { p: Project }): React.JSX.Element {
         <textarea rows={4} value={k.chapters} onChange={(e) => setK({ ...k, chapters: e.target.value })} />
       </label>
       <p className="small muted">{t('YouTube Studio: AI use = {v}. Sources, image credits and music credit are in out/upload.txt. Captions: out/captions.srt.', { v: k.aiUse ? t('Yes (AI illustrations are in the video)') : t('No') })}</p>
+      {paid ? (
+        <>
+          <SocialPosts k={k} setK={setK} />
+          <FeedPreview p={p} titles={k.titles} />
+          <CostCard p={p} title={k.titles[0] || p.name} />
+        </>
+      ) : <p className="small trial-note">{t('Feed preview, cost card and posts for X and LinkedIn are in the full version.')}</p>}
       <div className="row-end sticky">
         <button className="btn" onClick={() => call('project:open', p.id)}>{t('Open folder')}</button>
         <button className="btn" onClick={() => call('project:redo', p.id, 'render')}>{t('Render again')}</button>

@@ -118,8 +118,9 @@ JSON: {"title":"...","hook":[{"id":"h1","text":"..."}],"chapters":[{"title":"...
 
   package: `You are Leo, responsible for YouTube packaging of a documentary video.
 Write: 3 title options (60 characters or less, real names, the angle, no clickbait), a description (first 2 lines repeat the promise in plain words with the main search phrase, then 3-4 sentences on what the viewer will learn; no hashtags list), 8-12 tags (mostly name spellings and topic phrases), and 4 thumbnail texts of 1-2 words each that add curiosity without repeating the title.
+Also write an X post (up to 270 characters: the most surprising true fact from the video and a question; at most 2 hashtags; no link) and a LinkedIn post (3 short paragraphs: the story, what it teaches, an invitation to watch; no hashtag list). Write them in the video language.
 ${RULES}
-JSON: {"titles":["..."],"description":"...","tags":["..."],"thumbText":["..."]}`,
+JSON: {"titles":["..."],"description":"...","tags":["..."],"thumbText":["..."],"xPost":"...","linkedin":"..."}`,
 
   review: `You are Maya, the producer. Check one result from your team against the checklist. Be strict but practical: approve good work, send back only for real problems.
 ${RULES}

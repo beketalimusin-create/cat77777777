@@ -425,6 +425,18 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
     await startServer({ p: projectsDir(), music: musicDir() })
     return fileUrl('p', `${id}/${r}`)
   })
+  // Cost card (paid feature): the renderer draws it, main writes it, always to out/cost_card.png of that project.
+  h('project:saveCard', async (id, png) => {
+    if (!(await licensed())) throw new FriendlyError('Activate your licence first (Settings → Licence).')
+    const b64 = String(png ?? '').replace(/^data:image\/png;base64,/, '')
+    if (!b64.startsWith('iVBORw0KGgo') || b64.length > 12_000_000) throw new FriendlyError('Could not save the card.')
+    const out = path.join(engine.dir(pid(id)), 'out')
+    fs.mkdirSync(out, { recursive: true })
+    const file = path.join(out, 'cost_card.png')
+    fs.writeFileSync(file, Buffer.from(b64, 'base64'))
+    void shell.showItemInFolder(file)
+    return file
+  })
   h('pickFolder', async () => {
     const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] })
     return r.canceled ? null : r.filePaths[0]

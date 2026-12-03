@@ -352,6 +352,14 @@ const ru: Locale = {
     'The model stopped answering.': 'Модель перестала отвечать.',
     'The model returned an empty answer.': 'Модель вернула пустой ответ.',
     '{m} Press Retry to try again.': '{m} Нажмите «Повторить», чтобы попробовать снова.',
+    'How it looks on YouTube': 'Как это выглядит на YouTube', 'Computer': 'Компьютер', 'Phone': 'Телефон', 'Dark': 'Тёмная', 'Light': 'Светлая',
+    'Title {n}': 'Название {n}','Your channel': 'Ваш канал', '0 views · just now': '0 просмотров · только что',
+    'Titles longer than two lines are cut off with "…" in the feed.': 'Название длиннее двух строк в ленте обрезается многоточием.',
+    'AI cost of this video': 'ИИ для этого видео стоил', 'Length': 'Длина', 'Made by 12 AI cats · The Smartest Cat AI': 'Сделали 12 ИИ-котов · The Smartest Cat AI',
+    'Saved: out/cost_card.png': 'Сохранено: out/cost_card.png', 'Cost card for social media': 'Карточка стоимости для соцсетей', 'Save cost card': 'Сохранить карточку',
+    'Copied': 'Скопировано', 'Copy': 'Копировать', 'Post for X': 'Пост для X', 'Post for LinkedIn': 'Пост для LinkedIn',
+    'Feed preview, cost card and posts for X and LinkedIn are in the full version.': 'Предпросмотр в ленте, карточка стоимости и посты для X и LinkedIn есть в полной версии.',
+    'Could not save the card.': 'Не удалось сохранить карточку.',
   },
 }
 export default ru
