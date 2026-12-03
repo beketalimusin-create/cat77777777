@@ -471,6 +471,7 @@ const it: Locale = {
     'YouTube does not ban AI, but repetitive mass-produced videos are not monetized. Every video here is built from sources. Monetization is YouTube\'s decision.': 'YouTube non vieta l’IA, ma i video ripetitivi prodotti in massa non vengono monetizzati. Ogni video qui è costruito a partire da fonti. La monetizzazione la decide YouTube.',
     'Are updates paid?': 'Gli aggiornamenti sono a pagamento?',
     'No. The app downloads updates itself and installs them when you close it.': 'No. L’app scarica gli aggiornamenti da sola e li installa quando la chiudi.',
+    'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'I file della voce su questo computer erano danneggiati e sono stati rimossi. Premi «Riprova» per scaricare di nuovo la voce.',
   },
 }
 export default it

@@ -453,6 +453,7 @@ const ru: Locale = {
     "YouTube does not ban AI, but repetitive mass-produced videos are not monetized. Every video here is built from sources. Monetization is YouTube's decision.": 'YouTube не запрещает ИИ, но однотипные видео на поток не монетизирует. Каждое видео здесь собирается из источников. Решение о монетизации принимает YouTube.',
     'Are updates paid?': 'Обновления платные?',
     'No. The app downloads updates itself and installs them when you close it.': 'Нет. Программа сама скачивает обновления и ставит их, когда вы её закрываете.',
+    'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'Файлы голоса на этом компьютере были повреждены и удалены. Нажмите «Повторить», чтобы скачать голос заново.',
   },
 }
 export default ru

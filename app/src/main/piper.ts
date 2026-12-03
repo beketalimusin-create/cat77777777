@@ -114,14 +114,24 @@ async function unzip(zip: string, dir: string): Promise<void> {
 // Voices trained with Piper 1.5 list a few two-letter vowel clusters (aɪ, aʊ…) that the 2023 engine refuses to load.
 // The engine never produces them (it reads one letter at a time) and the training statistics show the Russian,
 // Portuguese and Italian recordings practically never used them, so they are dropped from the voice's settings.
-function fitOldEngine(json: string): void {
-  const d = JSON.parse(fs.readFileSync(json, 'utf8'))
+// The file is replaced in one step. One that is already damaged (cut off by a crash) is removed with its model,
+// so Retry downloads the voice again instead of failing on every line.
+export function fitOldEngine(json: string): void {
+  let d
+  try {
+    d = JSON.parse(fs.readFileSync(json, 'utf8'))
+  } catch {
+    fs.rmSync(json, { force: true })
+    fs.rmSync(json.replace(/\.json$/, ''), { force: true })
+    throw new Error('The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.')
+  }
   const map: Record<string, number[]> = d.phoneme_id_map ?? {}
   const long = Object.keys(map).filter((k) => Array.from(k).length > 1)
   if (!long.length && !d.vowel_clusters) return
   for (const k of long) delete map[k]
   delete d.vowel_clusters
-  fs.writeFileSync(json, JSON.stringify(d))
+  fs.writeFileSync(json + '.tmp', JSON.stringify(d))
+  fs.renameSync(json + '.tmp', json)
 }
 
 const hash = (algo: 'md5' | 'sha256', f: string): string => crypto.createHash(algo).update(fs.readFileSync(f)).digest('hex')

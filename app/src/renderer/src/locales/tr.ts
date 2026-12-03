@@ -471,6 +471,7 @@ const tr: Locale = {
     'YouTube does not ban AI, but repetitive mass-produced videos are not monetized. Every video here is built from sources. Monetization is YouTube\'s decision.': 'YouTube yapay zekâyı yasaklamaz, ama tekrarlayan seri üretim videolar para kazanamaz. Buradaki her video kaynaklardan oluşturulur. Para kazanma kararı YouTube’undur.',
     'Are updates paid?': 'Güncellemeler ücretli mi?',
     'No. The app downloads updates itself and installs them when you close it.': 'Hayır. Uygulama güncellemeleri kendisi indirir ve kapattığında kurar.',
+    'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'Bu bilgisayardaki ses dosyaları bozulmuştu ve silindi. Sesi yeniden indirmek için “Yeniden dene” düğmesine basın.',
   },
 }
 export default tr

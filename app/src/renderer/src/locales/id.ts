@@ -471,6 +471,7 @@ const id: Locale = {
     'YouTube does not ban AI, but repetitive mass-produced videos are not monetized. Every video here is built from sources. Monetization is YouTube\'s decision.': 'YouTube tidak melarang AI, tetapi video berulang yang diproduksi massal tidak dimonetisasi. Setiap video di sini dibangun dari sumber. Monetisasi adalah keputusan YouTube.',
     'Are updates paid?': 'Apakah pembaruan berbayar?',
     'No. The app downloads updates itself and installs them when you close it.': 'Tidak. Aplikasi mengunduh pembaruan sendiri dan memasangnya saat kamu menutupnya.',
+    'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'File suara di komputer ini rusak dan sudah dihapus. Tekan “Coba lagi” untuk mengunduh suaranya lagi.',
   },
 }
 export default id

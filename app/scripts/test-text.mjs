@@ -1,6 +1,6 @@
 // Quick checks for the pure main-process modules: node scripts/test-text.mjs  (add --net for the Wikipedia check)
 import { build } from 'esbuild'
-import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -374,6 +374,25 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   const p = eng.create({ topic: 'Why the Titanic had no binoculars', minutes: 2, language: 'English' }, 1, true)
   Object.assign(eng.get(p.id), { status: 'done', video: { file: 'out/video.mp4', duration: 60 }, script: { title: 't', hook: [], chapters: [], outro: [] } })
   await assert.rejects(eng.exportEdit(p.id), /full version/); ok('the trial video cannot be exported for editing')
+}
+
+// ---------- piper.ts: a voice settings file cut off mid-write must not break every later line ----------
+{
+  const stub = path.join(tmp, 'electron-stub.mjs')
+  const out = path.join(tmp, 'piper.mjs')
+  await build({ entryPoints: ['src/main/piper.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const P = await import(pathToFileURL(out).href)
+  const dir = mkdtempSync(path.join(tmp, 'voice-'))
+  const json = path.join(dir, 'v.onnx.json')
+  writeFileSync(json, JSON.stringify({ audio: { sample_rate: 22050 }, phoneme_id_map: { a: [1], 'aɪ': [2] }, vowel_clusters: {} }))
+  P.fitOldEngine(json)
+  const fixed = JSON.parse(readFileSync(json, 'utf8'))
+  assert.deepEqual(Object.keys(fixed.phoneme_id_map), ['a']); assert.deepEqual(readdirSync(dir), ['v.onnx.json'], 'no temp file left')
+  ok('old-engine fix drops vowel clusters and leaves no temp file')
+  writeFileSync(path.join(dir, 'v.onnx'), 'model')
+  writeFileSync(json, '{"audio": {"sample_ra')
+  assert.throws(() => P.fitOldEngine(json), /Retry/)
+  assert.deepEqual(readdirSync(dir), [], 'damaged voice removed, so Retry downloads it again'); ok('a damaged voice settings file is removed and Retry downloads the voice again')
 }
 
 // ---------- pool: parallel workers stop together (a failed voice line left two workers recording in the background) ----------

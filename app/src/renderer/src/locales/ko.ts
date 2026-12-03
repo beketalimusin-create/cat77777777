@@ -471,6 +471,7 @@ const ko: Locale = {
     'YouTube does not ban AI, but repetitive mass-produced videos are not monetized. Every video here is built from sources. Monetization is YouTube\'s decision.': 'YouTube는 AI를 금지하지 않지만, 반복적으로 대량 생산한 영상은 수익 창출이 되지 않습니다. 여기서 만드는 영상은 모두 출처를 바탕으로 만들어집니다. 수익 창출은 YouTube가 결정합니다.',
     'Are updates paid?': '업데이트는 유료인가요?',
     'No. The app downloads updates itself and installs them when you close it.': '아니요. 앱이 업데이트를 직접 내려받고, 앱을 닫을 때 설치합니다.',
+    'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': '이 컴퓨터의 음성 파일이 손상되어 삭제했습니다. “다시 시도”를 누르면 음성을 다시 내려받습니다.',
   },
 }
 export default ko
