@@ -2,14 +2,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { nativeImage } from 'electron'
 import crypto from 'node:crypto'
-import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource } from '../shared/types'
+import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource, SceneType } from '../shared/types'
 import { AGENTS, PROMPTS, agent } from './agents'
 import { chatJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
 import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand } from './settings'
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
-import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, type WordChunk } from './text'
+import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
 import { trimSilence, writeWav, pcmSeconds, normalise } from './audio'
 import { renderVideo, renderStillImage, prepareBrowser, ffTool } from './render'
@@ -416,7 +416,7 @@ export class Engine {
     const idx = (id: StageId): number => STAGES.findIndex((s) => s.id === id)
     // Redo means redo: drop the outputs of this stage and the ones after it.
     if (i <= idx('factcheck')) p.factIssues = undefined
-    if (i <= idx('assets')) p.assets = []
+    if (i <= idx('assets')) p.assets = (p.assets ?? []).filter((a) => this.isLocked(p, a.blockId))
     if (i <= idx('voice')) p.voice = []
     if (i <= idx('render')) {
       p.inspectNotes = undefined
@@ -460,6 +460,7 @@ export class Engine {
     if (!this.aborts.get(id) || this.aborts.get(id)!.signal.aborted) this.aborts.set(id, new AbortController())
     const shot = p.shots.find((s) => s.blockId === blockId)
     if (!shot) return
+    if (this.isLocked(p, blockId)) throw new FriendlyError('This scene is locked. Unlock it first.')
     this.noArt.delete(id)
     shot.query = query || shot.query
     if (ai) shot.type = 'illustration'
@@ -468,6 +469,105 @@ export class Engine {
     p.assets = [...(p.assets ?? []).filter((x) => x.blockId !== blockId), a]
     this.save(p)
     this.setAgent(ai ? 'artist' : 'archivist', 'done', undefined, p.id)
+  }
+
+  // ---------- locks and one-block redos (paid licence only) ----------
+  private paidProject(p: Project): boolean {
+    return !p.trial && p.id !== trialProjectId()
+  }
+
+  private isLocked(p: Project, blockId: string): boolean {
+    return this.paidProject(p) && !!p.locked?.includes(blockId)
+  }
+
+  // The text of every locked block, taken before a script redo replaces the script.
+  private lockedTexts(p: Project): Map<string, string> {
+    const m = new Map<string, string>()
+    if (p.script) for (const blk of this.allBlocks(p.script)) if (this.isLocked(p, blk.id)) m.set(blk.id, blk.text)
+    return m
+  }
+
+  // Put the locked texts back into a new script. A locked id the new script no longer has loses its lock.
+  private keepLocked(p: Project, sc: Script, keep: Map<string, string>): Script {
+    if (!keep.size) return sc
+    p.locked = restoreLocked(this.allBlocks(sc), keep, p.locked ?? [])
+    return sc
+  }
+
+  setLock(id: string, blockId: string, on: boolean): Project | undefined {
+    const p = this.projects.get(id)
+    if (!p) return
+    if (!this.paidProject(p)) throw new FriendlyError('Locks are in the full version.')
+    if (!p.script || !this.allBlocks(p.script).some((x) => x.id === blockId)) throw new FriendlyError('This block is not in the script.')
+    const set = new Set(p.locked ?? [])
+    if (on) set.add(blockId)
+    else set.delete(blockId)
+    p.locked = [...set]
+    this.save(p)
+    return p
+  }
+
+  // Shared checks for a one-block redo: paid project, waiting at the right review, block exists and is not locked.
+  private redoTarget(id: string, stage: StageId, blockId: string, instruction: string): { p: Project; text: string } {
+    const p = this.projects.get(id)
+    if (!p || !p.script) throw new FriendlyError('Project not found.')
+    if (!this.paidProject(p)) throw new FriendlyError('Redoing one scene is in the full version.')
+    if (this.running.has(id) || this.stage(p, stage).status !== 'review') throw new FriendlyError('This step is not waiting for your approval any more.')
+    if (this.isLocked(p, blockId)) throw new FriendlyError('This scene is locked. Unlock it first.')
+    const text = this.allBlocks(p.script).find((x) => x.id === blockId)?.text
+    if (text === undefined) throw new FriendlyError('This block is not in the script.')
+    if (instruction.trim().length < 3) throw new FriendlyError('Write what to change, for example: shorter, or a wide shot of the harbour.')
+    if (!this.aborts.get(id) || this.aborts.get(id)!.signal.aborted) this.aborts.set(id, new AbortController())
+    return { p, text }
+  }
+
+  // Script review: Lena rewrites one block by the user's instruction. Returns the new text.
+  async redoBlock(id: string, blockId: string, instruction: string): Promise<string> {
+    const { p, text } = this.redoTarget(id, 'factcheck', blockId, instruction)
+    const blocks = this.allBlocks(p.script!)
+    const i = blocks.findIndex((x) => x.id === blockId)
+    const r = p.research
+    const facts = r ? `${r.summary}\n${r.facts.map((f) => `- ${f.fact} [${f.sourceId}]`).join('\n')}`.slice(0, 8000) : ''
+    const out = await this.ask(p, 'writer', 'factcheck', PROMPTS.redoBlock,
+      `Language: ${p.brief.language}\nTone: ${p.brief.tone}\nINSTRUCTION FROM THE USER: ${instruction.trim().slice(0, 400)}\n\nBLOCK BEFORE: ${blocks[i - 1]?.text ?? '(start of the video)'}\nBLOCK TO REWRITE [${blockId}]: ${text}\nBLOCK AFTER: ${blocks[i + 1]?.text ?? '(end of the video)'}\n\nRESEARCH NOTES:\n${facts}`,
+      (v) => {
+        const s = String(v.text ?? '').replace(/—/g, ',').trim()
+        if (!s) throw new Error('empty text')
+        return s
+      }, { maxTokens: 900, temperature: 0.6, label: 'Rewriting one block' })
+    blocks[i].text = out
+    this.log(p, 'writer', `Rewrote ${blockId}: ${instruction.trim().slice(0, 80)}`)
+    this.setAgent('writer', 'done', undefined, p.id)
+    this.save(p)
+    return out
+  }
+
+  // Image review: Ivy picks a new scene by the user's instruction, then Sam (or Kai) finds it.
+  async redoShot(id: string, blockId: string, instruction: string): Promise<void> {
+    const { p, text } = this.redoTarget(id, 'assets', blockId, instruction)
+    const shot = p.shots?.find((s) => s.blockId === blockId)
+    if (!shot) throw new FriendlyError('This block has no scene.')
+    const valid = new Set(['photo', 'document', 'map', 'illustration', 'quote', 'stat'])
+    const v = await this.ask(p, 'storyboarder', 'assets', PROMPTS.redoShot,
+      `On-screen language: ${p.brief.language}\nTopic: ${p.brief.topic}\nNarration line: ${text}\nCurrent scene: ${JSON.stringify(shot)}\nINSTRUCTION FROM THE USER: ${instruction.trim().slice(0, 400)}`,
+      (x) => {
+        const type = valid.has(x.type) ? x.type : 'photo'
+        const overlay = String(x.overlay ?? '').slice(0, 220)
+        return { type: (type === 'quote' || type === 'stat') && !overlay.trim() ? 'photo' : type, query: String(x.query ?? '').slice(0, 120), caption: String(x.caption ?? '').slice(0, 90), overlay, sub: String(x.sub ?? '').slice(0, 80) }
+      }, { maxTokens: 500, temperature: 0.5, label: 'Choosing a new scene' })
+    Object.assign(shot, { type: v.type as SceneType, query: v.query || shot.query, caption: v.caption || shot.caption, overlay: v.overlay, sub: v.sub })
+    this.setAgent('storyboarder', 'done', undefined, p.id)
+    if (shot.type === 'quote' || shot.type === 'stat') {
+      p.assets = (p.assets ?? []).filter((x) => x.blockId !== blockId)
+    } else {
+      this.noArt.delete(id)
+      const used = new Set((p.assets ?? []).filter((a) => a.blockId !== blockId).map((a) => a.pageUrl))
+      const a = await this.findAsset(p, shot, used, true)
+      p.assets = [...(p.assets ?? []).filter((x) => x.blockId !== blockId), a]
+      this.setAgent(shot.type === 'illustration' ? 'artist' : 'archivist', 'done', undefined, p.id)
+    }
+    this.log(p, 'storyboarder', `New scene for ${blockId}: ${instruction.trim().slice(0, 80)}`)
+    this.save(p)
   }
 
   // ---------- stages ----------
@@ -532,13 +632,14 @@ export class Engine {
       const r = p.research!
       const words = Math.round(b.minutes * 150)
       const chapters = Math.max(2, Math.min(6, Math.round(b.minutes / 2)))
+      const keep = this.lockedTexts(p)
       const notes = `Research summary:\n${r.summary}\n\nSources and exact quotes:\n${r.sources.map((s) => `[${s.id}] ${s.title} (${s.publisher}) ${s.url}\n${s.quotes.map((q) => '  "' + q + '"').join('\n')}\n  notes: ${s.notes}`).join('\n')}\n\nFacts:\n${r.facts.map((f) => `- ${f.fact} [${f.sourceId}]`).join('\n')}`
       let extra = ''
       for (let round = 0; round < 2; round++) {
         const sc = await this.ask(p, 'writer', id, PROMPTS.script,
           `Title: ${p.chosenAngle!.title}\nAngle: ${p.chosenAngle!.angle}\nLanguage: ${b.language}\nTone: ${b.tone}\nTarget: about ${words} words in total, ${chapters} chapters, hook of 3-5 blocks, outro of 1-2 blocks.${extra}\n\n${notes}`,
           (v) => this.normScript(v), { maxTokens: 9000, temperature: 0.7, label: 'Writing the script' })
-        p.script = sc
+        p.script = this.keepLocked(p, sc, keep)
         this.save(p)
         if (this.frugal()) break
         this.handoff('writer', 'producer', 'script')
@@ -573,15 +674,16 @@ export class Engine {
       const all = [...codeIssues, ...issues].filter((i) => this.allBlocks(sc).some((x) => x.id === i.blockId))
       p.factIssues = all
       this.save(p)
-      if (all.length) {
-        this.handoff('factchecker', 'writer', `${all.length} fixes`)
+      const fixable = all.filter((i) => !this.isLocked(p, i.blockId))
+      if (fixable.length) {
+        this.handoff('factchecker', 'writer', `${fixable.length} fixes`)
         const fixed = await this.ask(p, 'writer', id, PROMPTS.revise,
-          `RESEARCH NOTES:\n${JSON.stringify(r).slice(0, 14000)}\n\nBLOCKS TO FIX:\n${all.map((i) => `[${i.blockId}] current: ${this.allBlocks(sc).find((x) => x.id === i.blockId)?.text}\n  problem: ${i.problem}\n  fix: ${i.fix}`).join('\n')}`,
+          `RESEARCH NOTES:\n${JSON.stringify(r).slice(0, 14000)}\n\nBLOCKS TO FIX:\n${fixable.map((i) => `[${i.blockId}] current: ${this.allBlocks(sc).find((x) => x.id === i.blockId)?.text}\n  problem: ${i.problem}\n  fix: ${i.fix}`).join('\n')}`,
           (v) => (v.blocks ?? []).map((x: any) => ({ id: String(x.id), text: String(x.text) })) as ScriptBlock[],
           { maxTokens: 4000, temperature: 0.4, label: 'Fixing the script' })
         for (const f of fixed) {
           const blk = this.allBlocks(sc).find((x) => x.id === f.id)
-          if (blk && f.text.trim()) blk.text = f.text.trim().replace(/—/g, ',')
+          if (blk && f.text.trim() && !this.isLocked(p, blk.id)) blk.text = f.text.trim().replace(/—/g, ',')
         }
         this.save(p)
       }
@@ -590,6 +692,7 @@ export class Engine {
 
     if (id === 'shotlist') {
       const sc = p.script!
+      const before = p.shots ?? []
       const blocks = this.allBlocks(sc)
       const shots = await this.ask(p, 'storyboarder', id, PROMPTS.shotlist,
         `Topic: ${b.topic}\nTitle: ${sc.title}\nOn-screen text language: ${b.language}. Write caption, overlay and sub in ${b.language}; keep query in English (it searches English-language archives).\n\nBLOCKS:\n${blocks.map((x) => `[${x.id}] ${x.text}`).join('\n')}`,
@@ -603,7 +706,8 @@ export class Engine {
         const s = shots.find((x) => String(x.blockId) === blk.id) ?? shots[i] ?? {}
         let type = valid.has(s.type) ? s.type : 'photo'
         if ((type === 'quote' || type === 'stat') && !String(s.overlay ?? '').trim()) type = 'photo'
-        return { blockId: blk.id, type, query: String(s.query || b.topic).slice(0, 120), caption: String(s.caption ?? '').slice(0, 90), overlay: String(s.overlay ?? '').slice(0, 220), sub: String(s.sub ?? '').slice(0, 80) } as Shot
+        const kept = this.isLocked(p, blk.id) ? before.find((x) => x.blockId === blk.id) : undefined
+        return kept ?? ({ blockId: blk.id, type, query: String(s.query || b.topic).slice(0, 120), caption: String(s.caption ?? '').slice(0, 90), overlay: String(s.overlay ?? '').slice(0, 220), sub: String(s.sub ?? '').slice(0, 80) } as Shot)
       })
       this.handoff('storyboarder', 'archivist', `${p.shots.length} shots`)
       return

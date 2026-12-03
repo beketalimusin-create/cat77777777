@@ -107,6 +107,7 @@ export interface Project {
   createdAt: number
   updatedAt: number
   mainSource?: MainSource   // the page from brief.sourceUrl, read once
+  locked?: string[]         // paid licence only: block ids the user locked; no redo or review changes them
   brief: Brief
   stages: StageState[]
   budgetUsd: number

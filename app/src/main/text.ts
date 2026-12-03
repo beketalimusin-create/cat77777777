@@ -178,3 +178,14 @@ export function parseCli(argv: string[]): { topics: string[]; defaults: { minute
   const clean = topics.map((t) => t.replace(/\s+/g, ' ').trim()).filter((t) => t.length >= 8)
   return clean.length ? { topics: clean, defaults: d } : null
 }
+
+// Locked script blocks (paid): put the old text back into the new blocks with the same id.
+// Returns the locked ids the new blocks still have; a lock on an id that is gone is dropped.
+export function restoreLocked(blocks: { id: string; text: string }[], keep: Map<string, string>, locked: string[]): string[] {
+  const ids = new Set(blocks.map((b) => b.id))
+  for (const b of blocks) {
+    const old = keep.get(b.id)
+    if (old !== undefined) b.text = old
+  }
+  return locked.filter((x) => ids.has(x))
+}

@@ -134,6 +134,15 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.deepEqual(R.wikiPage('https://ru.wikipedia.org/wiki/%D0%A3%D1%80%D1%83%D0%BA'), { lang: 'ru', title: 'Урук' }); assert.equal(R.wikiPage('https://example.org/wiki/x'), null); ok('Wikipedia links read through the article API')
 }
 
+// ---------- locked blocks ----------
+{
+  const blocks = [{ id: 'h1', text: 'new hook' }, { id: 'c1b1', text: 'new one' }, { id: 'c1b2', text: 'new two' }]
+  const keep = new Map([['c1b1', 'old one I liked'], ['c9b9', 'gone']])
+  const left = T.restoreLocked(blocks, keep, ['c1b1', 'c9b9'])
+  assert.equal(blocks[1].text, 'old one I liked'); assert.equal(blocks[0].text, 'new hook'); assert.equal(blocks[2].text, 'new two'); ok('a locked block keeps its text after a script redo')
+  assert.deepEqual(left, ['c1b1']); ok('a lock on a block that no longer exists is dropped')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

@@ -83,6 +83,15 @@ Report only real problems: a claim that is not supported by the notes, a wrong n
 ${RULES}
 JSON: {"issues":[{"blockId":"c1b2","claim":"...","problem":"...","fix":"what it should say, based on the notes"}]}`,
 
+  redoBlock: `You are Lena, the scriptwriter. The user wants one block of your script rewritten. Follow their instruction for this block only. It must still flow from the block before and into the block after. Use only facts from the research notes; never invent names, dates or numbers.
+${RULES}
+JSON: {"text":"the new block text"}`,
+
+  redoShot: `You are Ivy, a storyboard artist for documentary YouTube videos. The user wants a different picture for one narration line. Follow their instruction.
+Scene types: "photo", "document", "map", "illustration" (only when no real image can exist), "quote" (big quote text on screen, overlay = the quote), "stat" (one big number, overlay = the number, sub = the unit).
+query: 2-6 words in English to search a free image archive; for illustration, a short visual prompt. caption, overlay and sub in the on-screen language given.
+JSON: {"type":"photo","query":"...","caption":"...","overlay":"","sub":""}`,
+
   shotlist: `You are Ivy, a storyboard artist for documentary YouTube videos. For every script block choose what the viewer sees.
 Scene types: "photo" (a real photograph: person, place, object, event), "document" (a real document, letter, newspaper, map image), "quote" (big quote text on screen), "stat" (one big number with a unit), "map" (a real historical or geographic map image), "illustration" (only when no real image can exist: a stylised drawing), "chapter" (only for the first block of a chapter).
 Mix types; about 60% photo/document/map. Never two quote or stat scenes in a row.

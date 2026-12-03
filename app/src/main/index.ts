@@ -411,6 +411,13 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   h('project:redo', (id, stage) => engine.redo(pid(id), stageOk(stage)))
   h('project:budget', (id, usd) => engine.setBudget(pid(id), usd))
   h('project:delete', (id) => engine.remove(pid(id)))
+  // Paid licence only: lock a block, or redo one block or one scene with an instruction.
+  const paidOnly = async (): Promise<void> => {
+    if (!(await licensed())) throw new FriendlyError('This is in the full version.')
+  }
+  h('project:lock', async (id, blockId, on) => (await paidOnly(), engine.setLock(pid(id), String(blockId), !!on)))
+  h('project:redoBlock', async (id, blockId, text) => (await paidOnly(), engine.redoBlock(pid(id), String(blockId), String(text ?? ''))))
+  h('project:redoShot', async (id, blockId, text) => (await paidOnly(), engine.redoShot(pid(id), String(blockId), String(text ?? ''))))
   h('project:replaceAsset', (id, blockId, query, ai) => engine.replaceAsset(pid(id), String(blockId), String(query ?? ''), !!ai))
   h('project:open', (id) => shell.openPath(engine.dir(pid(id))))
   h('project:export', async (id, language?: string) => {

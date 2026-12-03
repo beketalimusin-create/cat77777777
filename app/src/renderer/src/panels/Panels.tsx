@@ -3,6 +3,7 @@ import type { AgentId, AgentInfo, Brief, Cap, Estimate, ModelInfo, Project, Prov
 import { call, get, set, useStore, currentProject, money, toast, refreshBalance, usePaid } from '../store'
 import { t, tr, roleOf, descOf, stageTitle, LANGS } from '../i18n'
 import { FeedPreview, CostCard, SocialPosts } from './Growth'
+import { LockButton, RedoBox } from './Redo'
 
 // ---------------- Sidebar ----------------
 export function Sidebar(): React.JSX.Element {
@@ -806,20 +807,28 @@ function AnglesGate({ p }: { p: Project }): React.JSX.Element {
   )
 }
 
+function ScriptRow({ p, id, text, paid, fixed, onEdit }: { p: Project; id: string; text: string; paid: boolean; fixed: boolean; onEdit: (id: string, text: string) => void }): React.JSX.Element {
+  const locked = paid && !!p.locked?.includes(id)
+  return (
+    <div className={`sblock ${fixed ? 'sblock-fixed' : ''} ${locked ? 'sblock-locked' : ''}`}>
+      <small>{id}{paid ? <LockButton p={p} blockId={id} /> : null}</small>
+      <div>
+        <textarea key={text} defaultValue={text} rows={Math.max(2, Math.ceil(text.length / 90))} onBlur={(e) => e.target.value !== text && onEdit(id, e.target.value)} />
+        {paid ? <RedoBox disabled={locked} placeholder={t('e.g. shorter, more dramatic, start with the date')} onRun={async (txt) => onEdit(id, await call<string>('project:redoBlock', p.id, id, txt))} /> : null}
+      </div>
+    </div>
+  )
+}
+
 function ScriptGate({ p }: { p: Project }): React.JSX.Element {
   const [sc, setSc] = useState<Script>(() => JSON.parse(JSON.stringify(p.script)))
   const words = [...sc.hook, ...sc.chapters.flatMap((c) => c.blocks), ...sc.outro].reduce((n, b) => n + b.text.split(/\s+/).length, 0)
+  const paid = usePaid()
   const edit = (id: string, text: string): void => {
     const f = (arr: { id: string; text: string }[]): { id: string; text: string }[] => arr.map((b) => (b.id === id ? { ...b, text } : b))
-    setSc({ ...sc, hook: f(sc.hook), chapters: sc.chapters.map((c) => ({ ...c, blocks: f(c.blocks) })), outro: f(sc.outro) })
+    setSc((sc) => ({ ...sc, hook: f(sc.hook), chapters: sc.chapters.map((c) => ({ ...c, blocks: f(c.blocks) })), outro: f(sc.outro) }))
   }
   const issues = p.factIssues ?? []
-  const Block = ({ id, text }: { id: string; text: string }): React.JSX.Element => (
-    <div className={`sblock ${issues.some((i) => i.blockId === id) ? 'sblock-fixed' : ''}`}>
-      <small>{id}</small>
-      <textarea defaultValue={text} rows={Math.max(2, Math.ceil(text.length / 90))} onBlur={(e) => edit(id, e.target.value)} />
-    </div>
-  )
   return (
     <div className="form">
       <h2>{t('Review the script')}</h2>
@@ -832,15 +841,15 @@ function ScriptGate({ p }: { p: Project }): React.JSX.Element {
       ) : null}
       <h3>{sc.title}</h3>
       <h4>{t('Hook')}</h4>
-      {sc.hook.map((b) => <Block key={b.id} {...b} />)}
+      {sc.hook.map((b) => <ScriptRow key={b.id} p={p} id={b.id} text={b.text} paid={paid} fixed={issues.some((i) => i.blockId === b.id)} onEdit={edit} />)}
       {sc.chapters.map((c, ci) => (
         <div key={ci}>
           <h4>{t('Chapter {n}: {t}', { n: ci + 1, t: c.title })}</h4>
-          {c.blocks.map((b) => <Block key={b.id} {...b} />)}
+          {c.blocks.map((b) => <ScriptRow key={b.id} p={p} id={b.id} text={b.text} paid={paid} fixed={issues.some((i) => i.blockId === b.id)} onEdit={edit} />)}
         </div>
       ))}
       <h4>{t('Ending')}</h4>
-      {sc.outro.map((b) => <Block key={b.id} {...b} />)}
+      {sc.outro.map((b) => <ScriptRow key={b.id} p={p} id={b.id} text={b.text} paid={paid} fixed={issues.some((i) => i.blockId === b.id)} onEdit={edit} />)}
       <div className="row-end sticky">
         <button className="btn" onClick={() => call('project:redo', p.id, 'script')}>{t('Rewrite from scratch')}</button>
         <button className="btn btn-acc" onClick={() => void call('project:approve', p.id, 'factcheck', sc).then(() => set({ panel: { kind: 'none' } }))}>{t('Approve script')}</button>
@@ -859,11 +868,20 @@ function Img({ id, file }: { id: string; file: string }): React.JSX.Element {
 
 function AssetsGate({ p }: { p: Project }): React.JSX.Element {
   const [busy, setBusy] = useState<string | null>(null)
+  const paid = usePaid()
   const blocks = [...(p.script?.hook ?? []), ...(p.script?.chapters.flatMap((c) => c.blocks) ?? []), ...(p.script?.outro ?? [])]
   const replace = async (blockId: string, query: string, ai: boolean): Promise<void> => {
     setBusy(blockId)
     try {
       await call('project:replaceAsset', p.id, blockId, query, ai)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const redo = async (blockId: string, text: string): Promise<void> => {
+    setBusy(blockId)
+    try {
+      await call('project:redoShot', p.id, blockId, text)
     } finally {
       setBusy(null)
     }
@@ -876,15 +894,17 @@ function AssetsGate({ p }: { p: Project }): React.JSX.Element {
         {(p.shots ?? []).map((s) => {
           const a = p.assets?.find((x) => x.blockId === s.blockId)
           const line = blocks.find((b) => b.id === s.blockId)?.text ?? ''
+          const locked = paid && !!p.locked?.includes(s.blockId)
           return (
-            <div key={s.blockId} className="tile">
+            <div key={s.blockId} className={`tile ${locked ? 'tile-locked' : ''}`}>
               <div className="tile-img">
                 {s.type === 'quote' || s.type === 'stat' ? <div className="card-prev"><b>{s.overlay}</b><small>{s.sub}</small></div> : a?.file ? <Img id={p.id} file={a.file} /> : <div className="noimg">{t('text card')}</div>}
                 {busy === s.blockId ? <div className="tile-busy">{t('working…')}</div> : null}
               </div>
-              <small className="muted">{s.type} · {a?.license || '—'}</small>
+              <small className="muted tile-meta">{s.type} · {a?.license || '—'}{paid ? <LockButton p={p} blockId={s.blockId} /> : null}</small>
               <p className="tile-line">{line}</p>
-              {s.type !== 'quote' && s.type !== 'stat' ? (
+              {paid ? <RedoBox disabled={locked || busy === s.blockId} placeholder={t('e.g. a wide shot of the city, an old map')} onRun={(txt) => redo(s.blockId, txt)} /> : null}
+              {s.type !== 'quote' && s.type !== 'stat' && !locked ? (
                 <div className="tile-actions">
                   <input defaultValue={s.query} id={'q-' + s.blockId} />
                   <button className="btn btn-s" onClick={() => void replace(s.blockId, (document.getElementById('q-' + s.blockId) as HTMLInputElement).value, false)}>{t('Search')}</button>
