@@ -376,6 +376,25 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   await assert.rejects(eng.exportEdit(p.id), /full version/); ok('the trial video cannot be exported for editing')
 }
 
+// ---------- pool: parallel workers stop together (a failed voice line left two workers recording in the background) ----------
+{
+  const started = []
+  let inFlight = 0
+  const items = Array.from({ length: 12 }, (_, i) => i)
+  const err = await T.pool(items, 3, async (i) => {
+    started.push(i)
+    inFlight++
+    await new Promise((r) => setTimeout(r, i === 1 ? 5 : 20))
+    inFlight--
+    if (i === 1) throw new Error('line 1 failed')
+  }).then(() => null, (e) => e)
+  assert.equal(err?.message, 'line 1 failed'); assert.equal(inFlight, 0, 'nothing still running when it rejects')
+  assert.ok(started.length <= 4, 'no new items after the failure: ' + started.join()); ok('pool: the first error stops the other workers and waits for them')
+  const seen = []
+  await T.pool([1, 2, 3, 4, 5], 2, async (i) => void seen.push(i))
+  assert.deepEqual(seen.sort(), [1, 2, 3, 4, 5]); ok('pool: every item runs once')
+}
+
 // ---------- locales: every interface language has every phrase (98 were English-only in 10 languages, 4 Dec 2026) ----------
 {
   const dir = 'src/renderer/src/locales'

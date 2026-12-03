@@ -241,3 +241,22 @@ export function restoreLocked(blocks: { id: string; text: string }[], keep: Map<
   }
   return locked.filter((x) => ids.has(x))
 }
+
+// Run fn over items with n workers. After the first error no worker takes a new item, and the promise rejects
+// only when the items already started have finished: nothing keeps running (or spending) behind a failed step.
+export async function pool<T>(items: T[], n: number, fn: (x: T) => Promise<void>): Promise<void> {
+  const todo = [...items]
+  let failed: { e: unknown } | null = null
+  const worker = async (): Promise<void> => {
+    while (!failed && todo.length) {
+      const x = todo.shift() as T
+      try {
+        await fn(x)
+      } catch (e) {
+        failed ??= { e }
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.max(1, n) }, worker))
+  if (failed) throw (failed as { e: unknown }).e
+}

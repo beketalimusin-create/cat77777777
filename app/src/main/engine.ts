@@ -10,7 +10,7 @@ import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand, getLesson
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
-import { norm, noAngles, fitDescription, descWords, sig, cleanTitle, titleMatches, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, type WordChunk } from './text'
+import { norm, noAngles, fitDescription, descWords, sig, cleanTitle, titleMatches, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, restoreLocked, pool, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
 import { trimSilence, writeWav, pcmSeconds, normalise } from './audio'
 import { renderVideo, renderStillImage, prepareBrowser, ffTool } from './render'
@@ -727,20 +727,15 @@ export class Engine {
       for (const a of out) used.add(a.pageUrl)
       const todo = need.filter((s) => !out.some((a) => a.blockId === s.blockId))
       let done = 0
-      const worker = async (): Promise<void> => {
-        for (;;) {
-          if (this.signal(p).aborted) throw new FriendlyError('Stopped.')
-          const s = todo.shift()
-          if (!s) return
-          const a = await this.findAsset(p, s, used, false)
-          out.push(a)
-          p.assets = out
-          done++
-          this.setAgent('archivist', 'thinking', `Images ${done}/${need.length}`, p.id)
-          this.save(p)
-        }
-      }
-      await Promise.all([worker(), worker(), worker()])
+      await pool(todo, 3, async (s) => {
+        if (this.signal(p).aborted) throw new FriendlyError('Stopped.')
+        const a = await this.findAsset(p, s, used, false)
+        out.push(a)
+        p.assets = out
+        done++
+        this.setAgent('archivist', 'thinking', `Images ${done}/${need.length}`, p.id)
+        this.save(p)
+      })
       p.assets = out
       return
     }
@@ -846,10 +841,7 @@ export class Engine {
     const todo = blocks.filter((x) => !voice.some((v) => v.blockId === x.id))
     fs.mkdirSync(path.join(this.dir(p), dir), { recursive: true })
     let n = voice.length
-    const worker = async (): Promise<void> => {
-      for (;;) {
-        const blk = todo.shift()
-        if (!blk) return
+    const line = async (blk: ScriptBlock): Promise<void> => {
         this.budget(p)
         this.setAgent('narrator', 'thinking', `Recording line ${n + 1}/${blocks.length}`, p.id)
         this.emit({ type: 'stream', agent: 'narrator', delta: blk.text, reset: true })
@@ -864,11 +856,10 @@ export class Engine {
         // OpenRouter reports the price a moment later; other providers get an estimate from the price table.
         if (genId) void generationCost(genId).then((c) => this.cost(p, 'narrator', 'voice', { usd: c, model }))
         else this.cost(p, 'narrator', 'voice', { usd, model })
-      }
     }
     // A voice that runs on this computer works one line at a time (it already uses every CPU core).
-    const local = /^piper:/.test(model)
-    await Promise.all(local ? [worker()] : [worker(), worker(), worker()])
+    // After a failed line no worker starts another one, so a stopped or failed step does not record in the background.
+    await pool(todo, /^piper:/.test(model) ? 1 : 3, line)
     return voice
   }
 
