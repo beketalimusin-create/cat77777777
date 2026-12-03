@@ -125,7 +125,9 @@
     "app_t5": "5. Watch and publish",
     "app_p5": "The finished video, the Short and the thumbnails. Approve, then upload to YouTube.",
     "q8": "There are free AI video tools on GitHub. Why pay $98?",
-    "a8": "Free tools like these are made for programmers: you install Python or Node.js and FFmpeg yourself, edit config files and often set up a Google Cloud project. If that suits you, try them. The Smartest Cat AI is a normal Windows installer: paste one OpenRouter key and type a topic. You make your first video free before you pay, and updates install themselves."
+    "a8": "Free tools like these are made for programmers: you install Python or Node.js and FFmpeg yourself, edit config files and often set up a Google Cloud project. If that suits you, try them. The Smartest Cat AI is a normal Windows installer: paste one OpenRouter key and type a topic. You make your first video free before you pay, and updates install themselves.",
+    "q9": "What if something breaks?",
+    "a9": "Open Help in the app. Maya, the producer cat, answers from the built-in guide using your own AI key, and one button sends a message to the developer. If a step fails, the app can send an error report: the error, app version, Windows version and the last lines of its log. No API keys, topics, scripts or files. It asks you first, and you can turn reports off in Settings."
   },
   "ru": {
     "lang": "ru",
@@ -253,6 +255,8 @@
     "app_t5": "5. Посмотрите и опубликуйте",
     "app_p5": "Готовое видео, Short и обложки. Утвердите и загрузите на YouTube.",
     "q8": "На GitHub есть бесплатные программы для ИИ-видео. Зачем платить $98?",
-    "a8": "Бесплатные программы с GitHub сделаны для программистов: Python или Node.js и FFmpeg вы ставите сами, правите файлы настроек и часто настраиваете проект в Google Cloud. Если вам это подходит, попробуйте их. The Smartest Cat AI ставится обычным установщиком Windows: вставляете один ключ OpenRouter и пишете тему. Первое видео вы делаете бесплатно до покупки, а обновления ставятся сами."
+    "a8": "Бесплатные программы с GitHub сделаны для программистов: Python или Node.js и FFmpeg вы ставите сами, правите файлы настроек и часто настраиваете проект в Google Cloud. Если вам это подходит, попробуйте их. The Smartest Cat AI ставится обычным установщиком Windows: вставляете один ключ OpenRouter и пишете тему. Первое видео вы делаете бесплатно до покупки, а обновления ставятся сами.",
+    "q9": "А если что-то сломается?",
+    "a9": "Откройте «Помощь» в приложении. Кошка-продюсер Майя отвечает по встроенному руководству через ваш ключ ИИ, а одна кнопка отправляет сообщение разработчику. Если этап упал, приложение может отправить отчёт об ошибке: саму ошибку, версию приложения и Windows и последние строки журнала. Без ключей API, тем, сценариев и файлов. Сначала оно спрашивает, а в настройках отчёты можно выключить."
   }
 }
