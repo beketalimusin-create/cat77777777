@@ -111,6 +111,9 @@ JSON: {"best": 1-based index of the best image or 0 if none fits, "caption":"acc
 ${RULES}
 JSON: {"notes":["frame 4: ..."],"ok":true}`,
 
+  radar: `You are Maya, the producer of a documentary YouTube channel. A video on a competitor's channel got far more views than that channel usually gets. Find the viewer interest behind it and propose ONE topic for our own documentary that serves the same interest from a different angle. Never copy or reword the competitor's title. The topic is one sentence in the narration language, specific (a person, event, place or question) and checkable with real sources.
+JSON: {"topic":"...","why":"one sentence: the viewer interest it serves"}`,
+
   topics: `You are Maya, the producer of a documentary YouTube channel. You get real YouTube search suggestions: what people type into the search box, most searched first, with a score.
 Propose 6 documentary video topics that answer what these people are looking for. Each topic is one specific story or question (a person, an event, a decision, a mystery), not a broad subject, written as the topic of one video in the narration language, under 100 characters.
 For each give "why": one short sentence saying which searches it answers, and "searches": up to 3 of the given suggestions, copied exactly. Prefer suggestions with a high score. Skip suggestions about songs, games, films and trailers unless the documentary is about the real event.

@@ -4,6 +4,7 @@ import { call, get, set, useStore, currentProject, money, toast, refreshBalance,
 import { t, tr, roleOf, descOf, stageTitle, LANGS } from '../i18n'
 import { FeedPreview, CostCard, SocialPosts } from './Growth'
 import { LockButton, RedoBox } from './Redo'
+import { Radar } from './Radar'
 
 // ---------------- Sidebar ----------------
 export function Sidebar(): React.JSX.Element {
@@ -699,6 +700,7 @@ function QueuePanel(): React.JSX.Element {
 type Idea = { topic: string; why: string; searches: string[] }
 function TopicsPanel(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
+  const paid = usePaid()
   const [seed, setSeed] = useState('')
   const [language, setLanguage] = useState(settings?.language || 'English')
   const [busy, setBusy] = useState(false)
@@ -770,6 +772,7 @@ function TopicsPanel(): React.JSX.Element {
           </div>
         </details>
       ) : null}
+      {paid ? <Radar language={language} /> : null}
       {pick.length ? <div className="row-end sticky"><button className="btn btn-acc" onClick={() => void queueThem()}>{t('Add {n} to the queue', { n: pick.length })}</button></div> : null}
     </div>
   )

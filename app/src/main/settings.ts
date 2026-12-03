@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { AgentId, Brand, Settings } from '../shared/types'
+import type { AgentId, Brand, RadarChannel, Settings } from '../shared/types'
 import { LICENSE_ENDPOINT, YT_CLIENT_ID, YT_VERIFIED } from './config'
 
 // Settings live in userData/settings.json. Secrets (OpenRouter key, Pexels key, licence key) are stored
@@ -29,6 +29,8 @@ interface Stored {
   customBase?: string
   yt?: { refreshEnc?: string; channel?: string; clientId?: string; clientSecretEnc?: string }
   brand?: Partial<Brand>
+  ytApiEnc?: string                 // paid: YouTube Data API key for the topic radar
+  radar?: RadarChannel[]            // paid: competitor channels the radar watches
 }
 
 // Channel look: off by default, so a video looks the same as before until the buyer sets it up.
@@ -113,6 +115,11 @@ export function getProviderKey(id: string): string {
 export const getCustomBase = (): string => load().customBase || ''
 
 export const getPexelsKey = (): string => dec(load().pexelsEnc)
+export const getYtApiKey = (): string => dec(load().ytApiEnc)
+export const getRadar = (): RadarChannel[] => load().radar ?? []
+export function setRadar(list: RadarChannel[]): void {
+  save({ ...load(), radar: list.slice(0, 20) })
+}
 export const getPixabayKey = (): string => dec(load().pixabayEnc)
 export const getUploadPost = (): { key: string; user: string } => ({ key: dec(load().uploadPostEnc), user: load().uploadPostUser || '' })
 export const stockVideoOn = (): boolean => load().stockVideo !== false
@@ -138,6 +145,7 @@ export function publicSettings(): Settings {
     voice: s.voice,
     language: s.language,
     pexelsKeySet: !!s.pexelsEnc,
+    radar: { keySet: !!s.ytApiEnc, channels: s.radar ?? [] },
     pixabayKeySet: !!s.pixabayEnc,
     stockVideo: s.stockVideo !== false,
     projectsDir: projectsDir(),
@@ -188,10 +196,11 @@ export function ytSet(patch: { refresh?: string | null; channel?: string | null;
   save(s)
 }
 
-export function update(patch: Partial<{ key: string; pexelsKey: string; pixabayKey: string; stockVideo: boolean; uploadPostKey: string; uploadPostUser: string; licenseKey: string; models: Partial<Record<AgentId, string>>; budgetDefault: number; voice: string; language: string; projectsDir: string; onboarded: boolean; uiLang: string; providerKey: { id: string; key: string }; customBase: string; brand: Partial<Brand> }>): Settings {
+export function update(patch: Partial<{ key: string; ytApiKey: string; pexelsKey: string; pixabayKey: string; stockVideo: boolean; uploadPostKey: string; uploadPostUser: string; licenseKey: string; models: Partial<Record<AgentId, string>>; budgetDefault: number; voice: string; language: string; projectsDir: string; onboarded: boolean; uiLang: string; providerKey: { id: string; key: string }; customBase: string; brand: Partial<Brand> }>): Settings {
   const s = { ...load() }
   if (patch.key !== undefined) s.keyEnc = patch.key ? enc(patch.key.trim()) : undefined
   if (patch.pexelsKey !== undefined) s.pexelsEnc = patch.pexelsKey ? enc(patch.pexelsKey.trim()) : undefined
+  if (patch.ytApiKey !== undefined) s.ytApiEnc = patch.ytApiKey ? enc(patch.ytApiKey.trim()) : undefined
   if (patch.pixabayKey !== undefined) s.pixabayEnc = patch.pixabayKey ? enc(patch.pixabayKey.trim()) : undefined
   if (patch.stockVideo !== undefined) s.stockVideo = !!patch.stockVideo
   if (patch.uploadPostKey !== undefined) s.uploadPostEnc = patch.uploadPostKey ? enc(patch.uploadPostKey.trim()) : undefined

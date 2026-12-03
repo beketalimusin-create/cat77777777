@@ -197,7 +197,11 @@ export interface Settings {
   youtube: { connected: boolean; channel?: string; ownClient: boolean; builtInClient: boolean; verified: boolean }
   brand: Brand
   social: { keySet: boolean; user: string }   // Upload-Post (TikTok, Instagram)
+  radar: { keySet: boolean; channels: RadarChannel[] }   // paid: topic radar (YouTube Data API key, competitor channels)
 }
+
+export interface RadarChannel { id: string; title: string; thumb: string; uploads: string }
+export interface RadarVideo { id: string; channelId: string; channel: string; title: string; views: number; published: number; seconds: number; thumb: string; ratio: number; median: number }
 
 export type EngineEvent =
   | { type: 'agent'; agent: AgentId; state: AgentState; label?: string; projectId?: string }

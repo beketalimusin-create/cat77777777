@@ -7,7 +7,8 @@ import icon from '../../resources/icon.png?asset'
 import type { EngineEvent, StageId } from '../shared/types'
 import { AGENTS } from './agents'
 import { Engine, STAGES, ONE_AT_A_TIME } from './engine'
-import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost } from './settings'
+import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar } from './settings'
+import { resolveChannel, channelVideos, findOutliers, RadarError } from './radar'
 import { initUpdater, installUpdate, updateState, checkForUpdates } from './updater'
 import { connect as ytConnect, disconnect as ytDisconnect, setOwnClient, uploadVideo, setThumbnail, type UploadMeta } from './youtube'
 import { listModels, balance, checkKey, voices, speech, presetFor, providerList, freeQuota, agentPlan, searchesWeb, isFreeModel, splitModel, chatJson } from './ai'
@@ -418,6 +419,61 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   h('project:lock', async (id, blockId, on) => (await paidOnly(), engine.setLock(pid(id), String(blockId), !!on)))
   h('project:redoBlock', async (id, blockId, text) => (await paidOnly(), engine.redoBlock(pid(id), String(blockId), String(text ?? ''))))
   h('project:redoShot', async (id, blockId, text) => (await paidOnly(), engine.redoShot(pid(id), String(blockId), String(text ?? ''))))
+  // Topic radar (paid): competitor channels, their outlier videos, and an own topic from one of them.
+  const radarKey = async (): Promise<string> => {
+    await paidOnly()
+    const key = getYtApiKey()
+    if (!key) throw new FriendlyError('Add your YouTube Data API key first.')
+    return key
+  }
+  const radarSafe = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn()
+    } catch (e) {
+      throw e instanceof RadarError ? new FriendlyError(e.message) : e
+    }
+  }
+  h('radar:add', async (url) => {
+    const key = await radarKey()
+    if (getRadar().length >= 20) throw new FriendlyError('The radar watches up to 20 channels. Remove one first.')
+    const c = await radarSafe(() => resolveChannel(String(url ?? ''), key))
+    setRadar([...getRadar().filter((x) => x.id !== c.id), c])
+    return publicSettings()
+  })
+  h('radar:remove', async (id) => {
+    await paidOnly()
+    setRadar(getRadar().filter((x) => x.id !== String(id)))
+    return publicSettings()
+  })
+  h('radar:scan', async () => {
+    const key = await radarKey()
+    const all: Parameters<typeof findOutliers>[0] = []
+    for (const ch of getRadar()) all.push(...(await radarSafe(() => channelVideos(ch, key))))
+    return { videos: all.length, outliers: findOutliers(all).slice(0, 40) }
+  })
+  h('radar:idea', async (v: { title?: string; channel?: string; views?: number; median?: number }, language: string) => {
+    await paidOnly()
+    const missing = engine.preflight()
+    if (missing) throw new FriendlyError(missing)
+    const prod = AGENTS.find((a) => a.id === 'producer')!
+    const m = modelFor('producer', prod.defaultModel)
+    send({ type: 'agent', agent: 'producer', state: 'thinking', label: 'Finding topics' })
+    try {
+      return await chatJson({ model: m, fallbacks: isFreeModel(m) ? FREE_FALLBACKS.text ?? [] : prod.fallbacks, system: PROMPTS.radar,
+        user: `Narration language: ${String(language || 'English')}
+Competitor video: ${String(v?.title ?? '').slice(0, 200)}
+Channel: ${String(v?.channel ?? '').slice(0, 100)}
+Views: ${Number(v?.views) || 0} (the channel's median is ${Number(v?.median) || 0})`,
+        maxTokens: 600, temperature: 0.7, retries: 3 },
+      (x) => {
+        const topic = String(x.topic ?? '').trim().slice(0, 200)
+        if (topic.length < 8) throw new Error('no topic')
+        return { topic, why: String(x.why ?? '').slice(0, 300) }
+      }, () => {})
+    } finally {
+      send({ type: 'agent', agent: 'producer', state: 'idle' })
+    }
+  })
   h('project:replaceAsset', (id, blockId, query, ai) => engine.replaceAsset(pid(id), String(blockId), String(query ?? ''), !!ai))
   h('project:open', (id) => shell.openPath(engine.dir(pid(id))))
   h('project:export', async (id, language?: string) => {

@@ -143,6 +143,28 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.deepEqual(left, ['c1b1']); ok('a lock on a block that no longer exists is dropped')
 }
 
+// ---------- radar.ts ----------
+{
+  const Rd = await load('src/main/radar.ts')
+  assert.deepEqual(Rd.parseChannelInput('https://www.youtube.com/@Kurzgesagt'), { handle: '@Kurzgesagt' })
+  assert.deepEqual(Rd.parseChannelInput('youtube.com/@kurzgesagt/videos'), { handle: '@kurzgesagt' })
+  assert.deepEqual(Rd.parseChannelInput('@historymarche'), { handle: '@historymarche' })
+  assert.deepEqual(Rd.parseChannelInput('https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q'), { id: 'UCsXVk37bltHxD1rDPwtNM8Q' })
+  assert.deepEqual(Rd.parseChannelInput('https://m.youtube.com/user/vsauce'), { user: 'vsauce' })
+  assert.deepEqual(Rd.parseChannelInput('https://www.youtube.com/c/TheHistoryGuyChannel'), { custom: 'TheHistoryGuyChannel' })
+  assert.equal(Rd.parseChannelInput('https://evil.com/@x'), null); assert.equal(Rd.parseChannelInput('https://www.youtube.com/watch?v=abc'), null); assert.equal(Rd.parseChannelInput(''), null)
+  ok('channel links and handles are read; other sites are refused')
+  assert.equal(Rd.isoSeconds('PT1H2M3S'), 3723); assert.equal(Rd.isoSeconds('PT45S'), 45); assert.equal(Rd.isoSeconds('P1DT1M'), 86460); assert.equal(Rd.isoSeconds('bad'), 0); ok('video lengths are read')
+  assert.equal(Rd.median([5, 1, 3]), 3); assert.equal(Rd.median([1, 2, 3, 4]), 2.5); assert.equal(Rd.median([]), 0); ok('median')
+  const now = Date.parse('2026-12-03T00:00:00Z'), day = 86400000
+  const vid = (id, views, ch = 'A', seconds = 600, age = 10) => ({ id, channelId: ch, channel: ch, title: id, views, published: now - age * day, seconds, thumb: '' })
+  const vids = [vid('a1', 1000), vid('a2', 1200), vid('a3', 900), vid('a4', 1100), vid('a5', 1000), vid('hit', 5000), vid('short', 90000, 'A', 50), vid('new', 90000, 'A', 600, 1),
+    vid('b1', 100, 'B'), vid('b2', 9000, 'B'), vid('b3', 120, 'B')]
+  const out = Rd.findOutliers(vids, now)
+  assert.deepEqual(out.map((v) => v.id), ['hit']); assert.equal(out[0].median, 1050); assert.equal(out[0].ratio, 4.8)
+  ok('outliers: 3x the channel median; Shorts, videos under 3 days and channels with under 5 videos are left out')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')
