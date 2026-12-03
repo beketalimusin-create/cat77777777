@@ -119,6 +119,21 @@ assert.ok(xml.includes('Test &amp; &lt;1&gt;') && xml.includes('<value>0.16</val
   assert.ok(!/\n{3}/.test(T.cleanLinkedin('a\n\n\n\nb'))); assert.ok(T.cleanLinkedin('w '.repeat(900)).length <= 1300); ok('LinkedIn post tidy and under 1300')
 }
 
+// ---------- research.ts: a page given as the main source ----------
+{
+  const R = await load('src/main/research.ts')
+  const html = '<html><head><title>Uruk &amp; writing | Site</title><meta property="og:title" content="How Uruk wrote first"><style>.x{}</style><script>var a="<p>no</p>"</script></head><body><nav>Home About</nav><article><h1>Uruk</h1><p>Clay tablets were used for accounts&nbsp;of barley.</p><p>Signs &#8220;became&#8221; writing.</p></article><footer>Copyright</footer></body></html>'
+  const pg = R.pageText(html, 'https://www.example.org/uruk')
+  assert.equal(pg.title, 'How Uruk wrote first'); ok('page title from og:title')
+  assert.equal(pg.publisher, 'example.org'); ok('publisher is the site name')
+  assert.ok(pg.text.includes('Clay tablets were used for accounts of barley.') && pg.text.includes('Signs “became” writing.'), 'text and entities'); ok('page text keeps paragraphs, decodes entities')
+  assert.ok(!/no<|var a|Home About|Copyright|\.x\{/.test(pg.text), 'no script, style, nav, footer'); ok('scripts, styles, menus and footers dropped')
+  for (const bad of ['file:///C:/x', 'http://localhost:3000/', 'http://127.0.0.1/', 'http://10.0.0.5/', 'http://192.168.1.1/', 'http://169.254.169.254/', 'http://[::1]/', 'https://user:pw@example.org/', 'ftp://example.org/', 'not a url']) assert.equal(R.safeUrl(bad), null, bad)
+  ok('local, private, credential and non-web links refused')
+  assert.equal(R.safeUrl(' https://en.wikipedia.org/wiki/Uruk ')?.hostname, 'en.wikipedia.org'); ok('a normal link passes')
+  assert.deepEqual(R.wikiPage('https://ru.wikipedia.org/wiki/%D0%A3%D1%80%D1%83%D0%BA'), { lang: 'ru', title: 'Урук' }); assert.equal(R.wikiPage('https://example.org/wiki/x'), null); ok('Wikipedia links read through the article API')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

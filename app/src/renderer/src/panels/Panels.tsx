@@ -468,14 +468,17 @@ function NewProject(): React.JSX.Element {
   const settings = useStore((s) => s.settings)
   const meta = useStore((s) => s.meta)
   const trial = !!meta?.licenseRequired && settings?.license.status !== 'valid'
+  const paid = usePaid()
   const maxMin = trial ? 3 : 15
   const [b, setB] = useState<Brief>({ topic: get().draftTopic, minutes: trial ? 2 : 6, language: settings?.language || 'English', audience: t('Curious adults who like history and true stories'), tone: t('Calm, serious documentary'), format: 'documentary', makeShort: true, voice: settings?.voice || 'bram' })
   const [budget, setBudget] = useState(settings?.budgetDefault ?? 3)
   const est = useEstimate(b.minutes, b.makeShort, b.shorts ?? 1)
   const go = async (): Promise<void> => {
-    if (b.topic.trim().length < 8) return toast('error', t('Describe the topic in a few words.'))
+    const link = paid ? (b.sourceUrl ?? '').trim() : ''
+    if (link && !/^https?:\/\/\S+\.\S+/.test(link)) return toast('error', t('Paste the full link, starting with https://'))
+    if (!link && b.topic.trim().length < 8) return toast('error', t('Describe the topic in a few words.'))
     if (!settings?.hasKey) return toast('error', t('Connect an AI provider in Settings first.'))
-    const p = await call<Project>('project:create', b, budget)
+    const p = await call<Project>('project:create', { ...b, sourceUrl: link || undefined }, budget)
     set({ current: p.id, panel: { kind: 'none' }, draftTopic: '' })
     await call('project:start', p.id)
     if (trial) set({ settings: await call<Settings>('settings:get') })
@@ -489,6 +492,13 @@ function NewProject(): React.JSX.Element {
         <textarea rows={3} placeholder={t("e.g. Why the Titanic's lookouts had no binoculars")} value={b.topic} onChange={(e) => setB({ ...b, topic: e.target.value })} />
         <small className="muted">{t('Any niche: history, science, business, nature, technology. The team will propose 3 angles.')} <a onClick={() => set({ panel: { kind: 'topics' } })}>{t('Find topics people search for')}</a></small>
       </label>
+      {paid ? (
+        <label className="field">
+          <span>{t('Main source (link), optional')}</span>
+          <input type="url" placeholder="https://…" value={b.sourceUrl ?? ''} onChange={(e) => setB({ ...b, sourceUrl: e.target.value })} />
+          <small className="muted">{t('An article or a Wikipedia page. The video is built on it, and Theo checks it against other sources. With a link, the topic can stay empty.')}</small>
+        </label>
+      ) : null}
       <div className="row">
         <label className="field">
           <span>{t('Length: {n} min', { n: b.minutes })}</span>

@@ -360,6 +360,12 @@ const ru: Locale = {
     'Copied': 'Скопировано', 'Copy': 'Копировать', 'Post for X': 'Пост для X', 'Post for LinkedIn': 'Пост для LinkedIn',
     'Feed preview, cost card and posts for X and LinkedIn are in the full version.': 'Предпросмотр в ленте, карточка стоимости и посты для X и LinkedIn есть в полной версии.',
     'Could not save the card.': 'Не удалось сохранить карточку.',
+    'Main source (link), optional': 'Главный источник (ссылка), необязательно',
+    'An article or a Wikipedia page. The video is built on it, and Theo checks it against other sources. With a link, the topic can stay empty.': 'Статья или страница Википедии. Видео строится на ней, а Тео сверяет её с другими источниками. Если есть ссылка, тему можно не писать.',
+    'Paste the full link, starting with https://': 'Вставьте полную ссылку, начиная с https://',
+    'Reading the page': 'Читаю страницу',
+    'This link cannot be used. Paste the address of a public web page (https://…).': 'Эту ссылку нельзя использовать. Вставьте адрес открытой веб-страницы (https://…).',
+    'Could not read the page at this link. Some sites block programs from reading them. Check that it opens without a login, or paste another page (Wikipedia always works).': 'Не удалось прочитать страницу по этой ссылке. Некоторые сайты не дают программам себя читать. Проверьте, что она открывается без входа, или вставьте другую (Википедия читается всегда).',
   },
 }
 export default ru

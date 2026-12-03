@@ -54,3 +54,85 @@ export async function wikiSources(queries: string[], language: string, stop?: Ab
   }
   return out
 }
+
+// ---------- one page the user gives as the main source (paid feature "video from a link") ----------
+
+// Only ordinary web pages: no files, no local or private network addresses, no passwords in the link.
+export function safeUrl(raw: string): URL | null {
+  let u: URL
+  try {
+    u = new URL(String(raw ?? '').trim())
+  } catch {
+    return null
+  }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) return null
+  const h = u.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  if (!h.includes('.') && !h.includes(':')) return null // localhost, intranet names
+  if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === '::1' || /^f[cd]|^fe80/.test(h) || h.endsWith('.local') || h.endsWith('.localhost')) return null
+  return u
+}
+
+// https://ru.wikipedia.org/wiki/Урук -> { lang: 'ru', title: 'Урук' }: read through the article API (clean text).
+export function wikiPage(raw: string): { lang: string; title: string } | null {
+  const u = safeUrl(raw)
+  const m = u && /^([a-z-]{2,12})\.(?:m\.)?wikipedia\.org$/.exec(u.hostname)
+  const t = u && /^\/wiki\/(.+)$/.exec(u.pathname)
+  if (!m || !t) return null
+  try {
+    return { lang: m[1], title: decodeURIComponent(t[1]).replace(/_/g, ' ') }
+  } catch {
+    return null
+  }
+}
+
+const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', laquo: '«', raquo: '»', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“' }
+const decode = (s: string): string =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === '#') {
+      const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)
+      return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m
+    }
+    return ENT[e.toLowerCase()] ?? m
+  })
+
+// Readable text of an HTML page: the article (or main, or body) without scripts, styles, menus and footers.
+export function pageText(html: string, url: string): { title: string; text: string; publisher: string } {
+  const og = /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i.exec(html)?.[1]
+  const tt = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]
+  let body = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|noscript|svg|template|iframe)\b[\s\S]*?<\/\1>/gi, '')
+  body = /<article\b[\s\S]*<\/article>/i.exec(body)?.[0] ?? /<main\b[\s\S]*<\/main>/i.exec(body)?.[0] ?? /<body\b[\s\S]*<\/body>/i.exec(body)?.[0] ?? body
+  body = body.replace(/<(nav|header|footer|aside|form|button|figure)\b[\s\S]*?<\/\1>/gi, ' ')
+  const text = decode(body.replace(/<\/(p|div|h[1-6]|li|tr|blockquote|section|article)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '))
+    .replace(/[ \t ]+/g, ' ').split('\n').map((l) => l.trim()).filter((l) => l.length > 1).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  let host = url
+  try {
+    host = new URL(url).hostname.replace(/^www\./, '')
+  } catch { /* keep the raw link */ }
+  return { title: decode((og || tt || host).replace(/\s+/g, ' ').trim()).slice(0, 200), text, publisher: host }
+}
+
+// Fetch the page (or the Wikipedia article) as source S0. Null when it cannot be read or has too little text.
+export async function fetchPage(raw: string, stop?: AbortSignal, chars = 12000): Promise<FoundText | null> {
+  const u = safeUrl(raw)
+  if (!u) return null
+  const w = wikiPage(u.href)
+  if (w) {
+    const a = await article(w.lang, w.title, stop)
+    return a ? { id: 'S0', title: a.title, url: u.href, publisher: `Wikipedia (${w.lang})`, text: a.text.slice(0, chars) } : null
+  }
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), 20000)
+  try {
+    const r = await fetch(u.href, { headers: { ...UA, Accept: 'text/html,text/plain' }, redirect: 'follow', signal: stop ? AbortSignal.any([ctl.signal, stop]) : ctl.signal })
+    if (!r.ok || !safeUrl(r.url || u.href)) return null
+    const type = r.headers.get('content-type') ?? ''
+    if (!/text\/(html|plain)|xhtml/.test(type)) return null
+    const html = (await r.text()).slice(0, 3_000_000)
+    const pg = /text\/plain/.test(type) ? { title: u.hostname, text: html, publisher: u.hostname.replace(/^www\./, '') } : pageText(html, u.href)
+    return pg.text.length > 400 ? { id: 'S0', title: pg.title, url: u.href, publisher: pg.publisher, text: pg.text.slice(0, chars) } : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(t)
+  }
+}

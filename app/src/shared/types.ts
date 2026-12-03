@@ -45,7 +45,10 @@ export interface Brief {
   shorts?: number          // how many Shorts to cut (1-5), when makeShort
   voice: string
   auto?: boolean           // autopilot (queue): the team approves its own reviews
+  sourceUrl?: string       // paid: a page the video is built on (video from a link)
 }
+
+export interface MainSource { title: string; url: string; publisher: string; text: string }
 
 export interface Angle { title: string; angle: string; why: string }
 
@@ -103,6 +106,7 @@ export interface Project {
   name: string
   createdAt: number
   updatedAt: number
+  mainSource?: MainSource   // the page from brief.sourceUrl, read once
   brief: Brief
   stages: StageState[]
   budgetUsd: number

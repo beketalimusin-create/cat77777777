@@ -2,12 +2,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { nativeImage } from 'electron'
 import crypto from 'node:crypto'
-import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion } from '../shared/types'
+import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource } from '../shared/types'
 import { AGENTS, PROMPTS, agent } from './agents'
 import { chatJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
 import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand } from './settings'
 import { log } from './log'
-import { wikiSources } from './research'
+import { wikiSources, fetchPage, safeUrl } from './research'
 import { FREE_FALLBACKS } from './presets'
 import { norm, noAngles, fitDescription, labelsFor, nextFreeReset, wordChunks, cleanXPost, cleanLinkedin, type WordChunk } from './text'
 import { searchAll, download, downloadVideo, isSpacey } from './sources'
@@ -125,9 +125,12 @@ export class Engine {
   }
 
   create(input: Brief, budget: number, trial = false): Project {
-    const topic = String(input?.topic ?? '').trim()
+    const link = input?.sourceUrl ? safeUrl(String(input.sourceUrl)) : null
+    if (input?.sourceUrl && !link) throw new FriendlyError('This link cannot be used. Paste the address of a public web page (https://…).')
+    // No topic but a link: the topic is the page title, filled in when the page is read.
+    const topic = String(input?.topic ?? '').trim() || (link ? link.href : '')
     if (!topic) throw new FriendlyError('Write a topic first.')
-    const brief: Brief = { ...input, topic: topic.slice(0, 300), minutes: Math.min(30, Math.max(1, Math.round(Number(input.minutes) || 6))), shorts: Math.min(5, Math.max(1, Math.round(Number(input.shorts) || 1))), auto: !!input.auto }
+    const brief: Brief = { ...input, sourceUrl: link ? link.href : undefined, topic: topic.slice(0, 300), minutes: Math.min(30, Math.max(1, Math.round(Number(input.minutes) || 6))), shorts: Math.min(5, Math.max(1, Math.round(Number(input.shorts) || 1))), auto: !!input.auto }
     const budgetUsd = cleanBudget(budget)
     const id = new Date().toISOString().slice(0, 10) + '-' + crypto.randomBytes(3).toString('hex')
     const p: Project = {
@@ -475,7 +478,9 @@ export class Engine {
   private async runStage(p: Project, id: StageId): Promise<void> {
     const b = p.brief
     if (id === 'angles') {
-      const r = await this.ask(p, 'producer', id, PROMPTS.angles, `Topic: ${b.topic}\nAudience: ${b.audience}\nTone: ${b.tone}\nLength: about ${b.minutes} minutes\nNarration language: ${b.language}`, (v) => {
+      const main = await this.mainSource(p)
+      const fromPage = main ? `\n\nMain source: the video is built on this page. Propose angles this page supports.\n${main.title} (${main.url})\n${main.text.slice(0, 6000)}` : ''
+      const r = await this.ask(p, 'producer', id, PROMPTS.angles, `Topic: ${b.topic}\nAudience: ${b.audience}\nTone: ${b.tone}\nLength: about ${b.minutes} minutes\nNarration language: ${b.language}${fromPage}`, (v) => {
         if (!Array.isArray(v.angles) || v.angles.length < 2) throw new Error('need 3 angles')
         return v.angles.slice(0, 3).map((a: any) => ({ title: String(a.title), angle: String(a.angle), why: String(a.why ?? '') })) as Angle[]
       }, { label: 'Thinking of angles' })
@@ -493,15 +498,20 @@ export class Engine {
         return
       }
       let notes = ''
+      const main = await this.mainSource(p)
+      const fromPage = main ? `\nMain source given by the user: ${main.url} ("${main.title}"). Make it source S0 with exact quotes from the text below, then find other sources that confirm or correct it.\nMAIN SOURCE TEXT:\n${main.text.slice(0, 8000)}` : ''
       for (let round = 0; round < 2; round++) {
         const res = await this.ask(p, 'researcher', id, PROMPTS.research,
-          `Video title: ${ang.title}\nAngle: ${ang.angle}\nTopic: ${b.topic}\nFind 6-10 sources.${notes ? '\nThe producer asked for: ' + notes : ''}`,
+          `Video title: ${ang.title}\nAngle: ${ang.angle}\nTopic: ${b.topic}\nFind 6-10 sources.${fromPage}${notes ? '\nThe producer asked for: ' + notes : ''}`,
           (v) => {
             if (!Array.isArray(v.sources) || v.sources.length < 3) throw new Error('need at least 3 sources with urls')
             const sources = v.sources.filter((s: any) => /^https?:\/\//.test(String(s.url))).map((s: any, i: number) => ({ id: String(s.id || 'S' + (i + 1)), title: String(s.title ?? ''), url: String(s.url), publisher: String(s.publisher ?? ''), quotes: (s.quotes ?? []).map(String).slice(0, 6), notes: String(s.notes ?? '') }))
             if (sources.length < 3) throw new Error('sources need real urls')
             return { summary: String(v.summary ?? ''), sources, facts: (v.facts ?? []).map((f: any) => ({ fact: String(f.fact), sourceId: String(f.sourceId ?? '') })) } as Research
           }, { maxTokens: 6000, temperature: 0.2, label: 'Searching sources' })
+        // The page the user gave always stays in the sources, even if the model left it out.
+        const bare = (u: string): string => u.replace(/\/$/, '')
+        if (main && !res.sources.some((s) => bare(s.url) === bare(main.url))) res.sources.unshift({ id: 'S0', title: main.title, url: main.url, publisher: main.publisher, quotes: [], notes: 'Main source given by the user' })
         p.research = res
         this.save(p)
         if (this.frugal()) break
@@ -971,11 +981,31 @@ export class Engine {
 
   // Sources for a researcher model without web search: Wikipedia articles fetched by the app; quotes are kept only
   // when they really appear in the fetched text.
+  // The page from brief.sourceUrl (paid "video from a link"): read once, kept in the project.
+  private async mainSource(p: Project): Promise<MainSource | null> {
+    const b = p.brief
+    if (!b.sourceUrl || p.trial) return null
+    if (p.mainSource) return p.mainSource
+    this.setAgent('researcher', 'thinking', 'Reading the page', p.id)
+    const f = await fetchPage(b.sourceUrl, this.signal(p))
+    if (!f) throw new FriendlyError('Could not read the page at this link. Some sites block programs from reading them. Check that it opens without a login, or paste another page (Wikipedia always works).')
+    p.mainSource = { title: f.title, url: f.url, publisher: f.publisher, text: f.text }
+    if (b.topic === b.sourceUrl) {
+      b.topic = f.title.slice(0, 300)
+      p.name = f.title.slice(0, 80)
+    }
+    this.log(p, 'researcher', `Main source: ${f.title} (${f.url})`)
+    this.save(p)
+    return p.mainSource
+  }
+
   private async researchFromWikipedia(p: Project): Promise<Research> {
     const b = p.brief
     const ang = p.chosenAngle!
     this.setAgent('researcher', 'thinking', 'Reading Wikipedia', p.id)
-    const found = await wikiSources([b.topic, ang.title, topicEntities(b.topic).slice(0, 2).join(' ')], b.language, this.signal(p))
+    const main = await this.mainSource(p)
+    const wiki = await wikiSources([b.topic, ang.title, topicEntities(b.topic).slice(0, 2).join(' ')], b.language, this.signal(p), main ? 5 : 6)
+    const found = main ? [{ id: 'S0', ...main }, ...wiki.filter((w) => w.url !== main.url)] : wiki
     if (found.length < 2) throw new FriendlyError('Wikipedia has too little about this topic. Name a specific person, place or event, or give Theo a web search model (Perplexity) in Settings.')
     const byId = new Map(found.map((f) => [f.id, f]))
     return this.ask(p, 'researcher', 'research', PROMPTS.researchText,
