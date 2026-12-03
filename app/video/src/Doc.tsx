@@ -1,7 +1,7 @@
 // The Smartest Cat AI video templates: "doc" (16:9 documentary), "short" (9:16) and "thumb" (1280x720 still).
 // Everything comes from props built by the engine (src/main/render.ts). Audio is mixed here: voice clips + music ducked under the voice.
 import React from 'react'
-import { AbsoluteFill, Audio, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig, Easing, CalculateMetadataFunction, staticFile } from 'remotion'
+import { AbsoluteFill, Audio, Img, Loop, OffthreadVideo, Sequence, interpolate, spring, useCurrentFrame, useVideoConfig, CalculateMetadataFunction, staticFile } from 'remotion'
 
 export type Scene = { at: number; dur: number; type: string; img?: string; video?: string; seconds?: number; caption?: string; overlay?: string; sub?: string; credit?: string; ai?: boolean; num?: number; label?: string; aiLabel?: string }
 export type Brand = { accent: string; font: string; channel: string; logo?: string; corner: boolean }

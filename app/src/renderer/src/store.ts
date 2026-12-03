@@ -36,7 +36,7 @@ export function useStore<T>(sel: (s: State) => T): T {
   return useSyncExternalStore((cb) => (subs.add(cb), () => subs.delete(cb)), () => sel(state))
 }
 
-export async function call<T = any>(ch: string, ...args: unknown[]): Promise<T> {
+export async function call<T = unknown>(ch: string, ...args: unknown[]): Promise<T> {
   const r = await window.api.call(ch, ...args)
   if (!r.ok) {
     toast('error', tr(r.error) || tr('Something went wrong'))
@@ -92,9 +92,9 @@ function onEvent(e: EngineEvent): void {
 let booted = false
 // Start-up: a failure shows an error screen with the reason instead of an endless loading screen.
 export function useBoot(): { ready: boolean; error: string } {
-  const [st, setSt] = useState({ ready: false, error: '' })
+  const [st, setSt] = useState(() => ({ ready: booted, error: '' }))
   useEffect(() => {
-    if (booted) return setSt({ ready: true, error: '' })
+    if (booted) return
     booted = true
     window.api.on(onEvent)
     void (async () => {
@@ -114,7 +114,7 @@ export function useBoot(): { ready: boolean; error: string } {
 }
 
 export function refreshBalance(): void {
-  void window.api.call('balance').then((r) => r.ok && set({ balance: r.data }))
+  void window.api.call<State['balance']>('balance').then((r) => r.ok && set({ balance: r.data ?? null }))
 }
 
 export const currentProject = (s: State): Project | undefined => s.projects.find((p) => p.id === s.current)

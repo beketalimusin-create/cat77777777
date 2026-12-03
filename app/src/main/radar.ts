@@ -68,13 +68,18 @@ export function findOutliers(videos: Omit<RadarVideo, 'ratio' | 'median'>[], now
 // ---------- network ----------
 export class RadarError extends Error {}
 
-async function yt(path: string, params: Record<string, string>, key: string): Promise<any> {
+// The parts of the YouTube Data API answers read here; every field may be missing.
+type YtSnippet = { title?: string; channelId?: string; publishedAt?: string; thumbnails?: { medium?: { url?: string }; default?: { url?: string } } }
+type YtList<T> = { items?: T[] }
+type YtFail = { error?: { message?: string; status?: string; errors?: { reason?: string }[] } }
+
+async function yt<T>(path: string, params: Record<string, string>, key: string): Promise<T> {
   const q = new URLSearchParams({ ...params, key })
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), 20000)
   try {
     const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${q}`, { signal: ctl.signal })
-    const j: any = await r.json().catch(() => ({}))
+    const j = (await r.json().catch(() => ({}))) as T & YtFail
     if (!r.ok) {
       const reason = String(j?.error?.errors?.[0]?.reason ?? j?.error?.status ?? '')
       if (/keyInvalid|API_KEY_INVALID|badRequest/i.test(reason) || /API key not valid/i.test(j?.error?.message ?? '')) throw new RadarError('The YouTube API key is not valid. Change it in the radar (Find topics).')
@@ -91,14 +96,14 @@ async function yt(path: string, params: Record<string, string>, key: string): Pr
   }
 }
 
-const thumbOf = (sn: any): string => sn?.thumbnails?.medium?.url ?? sn?.thumbnails?.default?.url ?? ''
+const thumbOf = (sn: YtSnippet | undefined): string => sn?.thumbnails?.medium?.url ?? sn?.thumbnails?.default?.url ?? ''
 
 export async function resolveChannel(raw: string, key: string): Promise<RadarChannel> {
   const p = parseChannelInput(raw)
   if (!p) throw new RadarError('Paste a YouTube channel link, for example https://www.youtube.com/@channel')
   let id = 'id' in p ? p.id : ''
   if ('custom' in p) {
-    const s = await yt('search', { part: 'snippet', type: 'channel', q: p.custom, maxResults: '1' }, key)
+    const s = await yt<YtList<{ snippet?: YtSnippet }>>('search', { part: 'snippet', type: 'channel', q: p.custom, maxResults: '1' }, key)
     id = s.items?.[0]?.snippet?.channelId ?? ''
     if (!id) throw new RadarError('Channel not found.')
   }
@@ -106,7 +111,7 @@ export async function resolveChannel(raw: string, key: string): Promise<RadarCha
   if (id) params.id = id
   else if ('handle' in p) params.forHandle = p.handle
   else if ('user' in p) params.forUsername = p.user
-  const r = await yt('channels', params, key)
+  const r = await yt<YtList<{ id: string; snippet?: YtSnippet; contentDetails?: { relatedPlaylists?: { uploads?: string } } }>>('channels', params, key)
   const c = r.items?.[0]
   if (!c) throw new RadarError('Channel not found.')
   return { id: c.id, title: String(c.snippet?.title ?? c.id), thumb: thumbOf(c.snippet), uploads: String(c.contentDetails?.relatedPlaylists?.uploads ?? '') }
@@ -115,11 +120,11 @@ export async function resolveChannel(raw: string, key: string): Promise<RadarCha
 // The newest 50 uploads of one channel with their views and length (2 quota units).
 export async function channelVideos(ch: RadarChannel, key: string): Promise<Omit<RadarVideo, 'ratio' | 'median'>[]> {
   if (!ch.uploads) return []
-  const list = await yt('playlistItems', { part: 'contentDetails', playlistId: ch.uploads, maxResults: '50' }, key)
-  const ids = (list.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean) as string[]
+  const list = await yt<YtList<{ contentDetails?: { videoId?: string } }>>('playlistItems', { part: 'contentDetails', playlistId: ch.uploads, maxResults: '50' }, key)
+  const ids = (list.items ?? []).map((i) => i.contentDetails?.videoId).filter((x): x is string => !!x)
   if (!ids.length) return []
-  const v = await yt('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(',') }, key)
-  return (v.items ?? []).map((x: any) => ({
+  const v = await yt<YtList<{ id: string; snippet?: YtSnippet; statistics?: { viewCount?: string }; contentDetails?: { duration?: string } }>>('videos', { part: 'snippet,statistics,contentDetails', id: ids.join(',') }, key)
+  return (v.items ?? []).map((x) => ({
     id: String(x.id),
     channelId: ch.id,
     channel: ch.title,

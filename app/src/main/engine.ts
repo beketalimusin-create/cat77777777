@@ -5,7 +5,7 @@ import crypto from 'node:crypto'
 import { NO_MODEL } from '../shared/types'
 import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource, SceneType } from '../shared/types'
 import { AGENTS, PROMPTS, agent } from './agents'
-import { chatJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
+import { chatJson, type ModelJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
 import { modelFor, projectsDir, cleanBudget, trialProjectId, getBrand, getLessons } from './settings'
 import { log } from './log'
 import { wikiSources, fetchPage, safeUrl } from './research'
@@ -264,7 +264,7 @@ export class Engine {
     return this.aborts.get(p.id)!.signal
   }
 
-  private async ask<T>(p: Project, a: AgentId, stage: StageId, system: string, user: string | Part[], validate: (v: any) => T, opts: { maxTokens?: number; temperature?: number; label?: string; retries?: number; idleMs?: number } = {}): Promise<T> {
+  private async ask<T>(p: Project, a: AgentId, stage: StageId, system: string, user: string | Part[], validate: (v: ModelJson) => T, opts: { maxTokens?: number; temperature?: number; label?: string; retries?: number; idleMs?: number } = {}): Promise<T> {
     this.budget(p)
     const { model, fallbacks } = this.model(a)
     this.setAgent(a, 'thinking', opts.label, p.id)
@@ -386,7 +386,7 @@ export class Engine {
   }
 
   // Approve a gate. Payload: angles -> chosen index; factcheck -> edited script; assets -> nothing; package -> edited packaging.
-  async approve(id: string, stage: StageId, payload?: any): Promise<void> {
+  async approve(id: string, stage: StageId, payload?: unknown): Promise<void> {
     const p = this.projects.get(id)
     if (!p) return
     const st = this.stage(p, stage)
@@ -587,7 +587,7 @@ export class Engine {
       const learned = this.paidProject(p) && lessons?.use && lessons.text ? `\n\n${lessons.text.slice(0, 3000)}` : ''
       const r = await this.ask(p, 'producer', id, PROMPTS.angles, `Topic: ${b.topic}\nAudience: ${b.audience}\nTone: ${b.tone}\nLength: about ${b.minutes} minutes\nNarration language: ${b.language}${fromPage}${learned}`, (v) => {
         if (!Array.isArray(v.angles) || v.angles.length < 2) throw new Error('need 3 angles')
-        return v.angles.slice(0, 3).map((a: any) => ({ title: String(a.title), angle: String(a.angle), why: String(a.why ?? '') })) as Angle[]
+        return v.angles.slice(0, 3).map((a: ModelJson) => ({ title: String(a.title), angle: String(a.angle), why: String(a.why ?? '') })) as Angle[]
       }, { label: 'Thinking of angles' })
       p.angles = r
       return
@@ -610,9 +610,9 @@ export class Engine {
           `Video title: ${ang.title}\nAngle: ${ang.angle}\nTopic: ${b.topic}\nFind 6-10 sources.${fromPage}${notes ? '\nThe producer asked for: ' + notes : ''}`,
           (v) => {
             if (!Array.isArray(v.sources) || v.sources.length < 3) throw new Error('need at least 3 sources with urls')
-            const sources = v.sources.filter((s: any) => /^https?:\/\//.test(String(s.url))).map((s: any, i: number) => ({ id: String(s.id || 'S' + (i + 1)), title: String(s.title ?? ''), url: String(s.url), publisher: String(s.publisher ?? ''), quotes: (s.quotes ?? []).map(String).slice(0, 6), notes: String(s.notes ?? '') }))
+            const sources = v.sources.filter((s: ModelJson) => /^https?:\/\//.test(String(s.url))).map((s: ModelJson, i: number) => ({ id: String(s.id || 'S' + (i + 1)), title: String(s.title ?? ''), url: String(s.url), publisher: String(s.publisher ?? ''), quotes: (s.quotes ?? []).map(String).slice(0, 6), notes: String(s.notes ?? '') }))
             if (sources.length < 3) throw new Error('sources need real urls')
-            return { summary: String(v.summary ?? ''), sources, facts: (v.facts ?? []).map((f: any) => ({ fact: String(f.fact), sourceId: String(f.sourceId ?? '') })) } as Research
+            return { summary: String(v.summary ?? ''), sources, facts: (v.facts ?? []).map((f: ModelJson) => ({ fact: String(f.fact), sourceId: String(f.sourceId ?? '') })) } as Research
           }, { maxTokens: 6000, temperature: 0.2, label: 'Searching sources' })
         // The page the user gave always stays in the sources, even if the model left it out.
         const bare = (u: string): string => u.replace(/\/$/, '')
@@ -674,7 +674,7 @@ export class Engine {
       }
       const issues = await this.ask(p, 'factchecker', id, PROMPTS.factcheck,
         `RESEARCH NOTES:\n${JSON.stringify(r).slice(0, 18000)}\n\nSCRIPT:\n${this.allBlocks(sc).map((x) => `[${x.id}] ${x.text}`).join('\n')}`,
-        (v) => (Array.isArray(v.issues) ? v.issues : []).map((i: any) => ({ blockId: String(i.blockId), claim: String(i.claim ?? ''), problem: String(i.problem ?? ''), fix: String(i.fix ?? '') })) as FactIssue[],
+        (v) => (Array.isArray(v.issues) ? v.issues : []).map((i: ModelJson) => ({ blockId: String(i.blockId), claim: String(i.claim ?? ''), problem: String(i.problem ?? ''), fix: String(i.fix ?? '') })) as FactIssue[],
         { maxTokens: 3000, temperature: 0.1, label: 'Checking facts' })
       const all = [...codeIssues, ...issues].filter((i) => this.allBlocks(sc).some((x) => x.id === i.blockId))
       p.factIssues = all
@@ -684,7 +684,7 @@ export class Engine {
         this.handoff('factchecker', 'writer', `${fixable.length} fixes`)
         const fixed = await this.ask(p, 'writer', id, PROMPTS.revise,
           `RESEARCH NOTES:\n${JSON.stringify(r).slice(0, 14000)}\n\nBLOCKS TO FIX:\n${fixable.map((i) => `[${i.blockId}] current: ${this.allBlocks(sc).find((x) => x.id === i.blockId)?.text}\n  problem: ${i.problem}\n  fix: ${i.fix}`).join('\n')}`,
-          (v) => (v.blocks ?? []).map((x: any) => ({ id: String(x.id), text: String(x.text) })) as ScriptBlock[],
+          (v) => (v.blocks ?? []).map((x: ModelJson) => ({ id: String(x.id), text: String(x.text) })) as ScriptBlock[],
           { maxTokens: 4000, temperature: 0.4, label: 'Fixing the script' })
         for (const f of fixed) {
           const blk = this.allBlocks(sc).find((x) => x.id === f.id)
@@ -704,7 +704,7 @@ export class Engine {
         (v) => {
           const arr = Array.isArray(v.shots) ? v.shots : []
           if (arr.length < blocks.length * 0.6) throw new Error('need one shot per block')
-          return arr as any[]
+          return arr as ModelJson[]
         }, { maxTokens: Math.min(16000, Math.max(7000, 1500 + blocks.length * 90)), temperature: 0.5, label: 'Drawing the storyboard' })
       const valid = new Set(['photo', 'document', 'quote', 'map', 'stat', 'illustration'])
       p.shots = blocks.map((blk, i) => {
@@ -788,7 +788,7 @@ export class Engine {
         const file = path.join(this.dir(p), 'stills', `qc${k}.jpg`)
         this.setAgent('inspector', 'thinking', `Looking at frame ${k}/${frames.length}`, p.id)
         await renderStillImage('doc', doc, Math.round((s.at + s.dur * 0.6) * 30), file, 0.5)
-        const line = blocks.find((x) => x.id === (s as any).blockId)?.text ?? ''
+        const line = blocks.find((x) => x.id === s.blockId)?.text ?? ''
         parts.push({ type: 'text', text: `Frame ${k}. Narration: ${line}` }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + fs.readFileSync(file).toString('base64') } })
       }
       try {
@@ -959,7 +959,7 @@ export class Engine {
       const r = await this.ask(p, 'writer', 'script', PROMPTS.translate, `From: ${p.brief.language}\nInto: ${v.language}\n\n${JSON.stringify(src)}`, (x) => {
         // Every line must come back under its own id, so pictures and timing stay with the right words.
         const byId = new Map<string, string>()
-        const flat = (arr: any[]): void => (Array.isArray(arr) ? arr : []).forEach((b: any) => b?.id && byId.set(String(b.id), String(b.text ?? '').replace(/—/g, ',').trim()))
+        const flat = (arr: ModelJson[]): void => (Array.isArray(arr) ? arr : []).forEach((b: ModelJson) => b?.id && byId.set(String(b.id), String(b.text ?? '').replace(/—/g, ',').trim()))
         flat(x.hook)
         for (const c of Array.isArray(x.chapters) ? x.chapters : []) flat(c?.blocks)
         flat(x.outro)
@@ -971,7 +971,7 @@ export class Engine {
           chapters: p.script!.chapters.map((c, i) => ({ title: String(x.chapters?.[i]?.title || c.title), blocks: c.blocks.map((b) => ({ id: b.id, text: byId.get(b.id)! })) })),
           outro: p.script!.outro.map((b) => ({ id: b.id, text: byId.get(b.id)! })),
         }
-        const sh = new Map<string, any>((Array.isArray(x.shots) ? x.shots : []).map((s: any) => [String(s?.blockId), s]))
+        const sh = new Map<string, ModelJson>((Array.isArray(x.shots) ? x.shots : []).map((s: ModelJson) => [String(s?.blockId), s]))
         const shots: Shot[] = (p.shots ?? []).map((s) => ({ ...s, caption: String(sh.get(s.blockId)?.caption ?? s.caption).slice(0, 90), overlay: String(sh.get(s.blockId)?.overlay ?? s.overlay).slice(0, 220), sub: String(sh.get(s.blockId)?.sub ?? s.sub ?? '').slice(0, 80) }))
         const k = x.packaging ?? {}
         const packaging: Packaging = { ...p.packaging!, titles: (k.titles ?? []).map(String).slice(0, 3), description: String(k.description ?? ''), tags: (k.tags ?? []).map(String).slice(0, 15), thumbText: (k.thumbText ?? []).map(String).slice(0, 4) }
@@ -1082,7 +1082,7 @@ export class Engine {
   }
 
   // A still of a text scene (title, quote, number, chapter card, intro, end card) after its words are in.
-  private async cardStill(doc: Timeline, sc: any, out: string): Promise<string> {
+  private async cardStill(doc: Timeline, sc: TScene, out: string): Promise<string> {
     const at = sc.at + Math.min(1.4, sc.dur * 0.6)
     await renderStillImage('doc', doc, Math.round(at * 30), out)
     return out
@@ -1120,7 +1120,7 @@ export class Engine {
     return this.ask(p, 'researcher', 'research', PROMPTS.researchText,
       `Video title: ${ang.title}\nAngle: ${ang.angle}\nTopic: ${b.topic}\nNarration language: ${b.language}\n\nARTICLES:\n${found.map((f) => `[${f.id}] ${f.title} (${f.url})\n${f.text}`).join('\n\n')}`,
       (v) => {
-        const sources = (Array.isArray(v.sources) ? v.sources : []).map((s: any) => {
+        const sources = (Array.isArray(v.sources) ? v.sources : []).map((s: ModelJson) => {
           const f = byId.get(String(s.id))
           if (!f) return null
           const hay = norm(f.text)
@@ -1129,17 +1129,17 @@ export class Engine {
         }).filter(Boolean) as Research['sources']
         if (sources.length < 2) throw new Error('use at least 2 of the given articles, by their ids S1, S2…')
         const ids = new Set(sources.map((s) => s.id))
-        const facts = (v.facts ?? []).map((f: any) => ({ fact: String(f.fact ?? ''), sourceId: String(f.sourceId ?? '') })).filter((f: any) => f.fact && ids.has(f.sourceId))
+        const facts = (v.facts ?? []).map((f: ModelJson) => ({ fact: String(f.fact ?? ''), sourceId: String(f.sourceId ?? '') })).filter((f: ModelJson) => f.fact && ids.has(f.sourceId))
         return { summary: String(v.summary ?? ''), sources, facts } as Research
       }, { maxTokens: 6000, temperature: 0.2, label: 'Reading the articles' })
   }
 
-  private normScript(v: any): Script {
-    const blk = (arr: any[], prefix: string): ScriptBlock[] => (Array.isArray(arr) ? arr : []).map((x: any) => ({ id: '', text: String(x?.text ?? x ?? '').replace(/—/g, ',').trim() })).filter((x) => x.text).map((x, i) => ({ ...x, id: prefix + (i + 1) }))
+  private normScript(v: ModelJson): Script {
+    const blk = (arr: ModelJson[], prefix: string): ScriptBlock[] => (Array.isArray(arr) ? arr : []).map((x: ModelJson) => ({ id: '', text: String(x?.text ?? x ?? '').replace(/—/g, ',').trim() })).filter((x) => x.text).map((x, i) => ({ ...x, id: prefix + (i + 1) }))
     const s: Script = {
       title: String(v.title ?? ''),
       hook: blk(v.hook, 'h'),
-      chapters: (Array.isArray(v.chapters) ? v.chapters : []).map((c: any, ci: number) => ({ title: String(c.title ?? `Chapter ${ci + 1}`), blocks: blk(c.blocks, `c${ci + 1}b`) })).filter((c: any) => c.blocks.length),
+      chapters: (Array.isArray(v.chapters) ? v.chapters : []).map((c: ModelJson, ci: number) => ({ title: String(c.title ?? `Chapter ${ci + 1}`), blocks: blk(c.blocks, `c${ci + 1}b`) })).filter((c: ModelJson) => c.blocks.length),
       outro: blk(v.outro, 'o'),
     }
     if (!s.hook.length || s.chapters.length < 1) throw new Error('script needs a hook and chapters')
@@ -1165,7 +1165,7 @@ export class Engine {
         // "George Symons"); the free team, with no vision check, needs two shared words (see titleMatches).
         let cands = found.filter((c) => c.source === 'nasa' || titleMatches(c.title, q, this.frugal())).slice(0, 5)
         if (!cands.length) continue
-        let order = cands.map((_, i) => i)
+        let order: number[]
         const thumbs = await Promise.all(cands.map((c) => thumbData(c.thumb, sigl)))
         const ok = cands.map((_, i) => !!thumbs[i])
         cands = cands.filter((_, i) => ok[i])
@@ -1259,8 +1259,8 @@ export class Engine {
     const amap = new Map((p.assets ?? []).map((a) => [a.blockId, a] as [string, Asset]))
     const smap = new Map((p.shots ?? []).map((s) => [s.blockId, s] as [string, Shot]))
     const url = (a?: Asset): string | undefined => (a && a.file ? fileUrl('p', `${p.id}/${a.file}`) : undefined)
-    const scenes: any[] = []
-    const voice: any[] = []
+    const scenes: TScene[] = []
+    const voice: TVoice[] = []
     // Shorts get word-by-word captions (Settings → Channel look). The long video gets them only when the brief asks
     // (paid option); YouTube's own captions always come from the .srt.
     const words: WordChunk[] = []
@@ -1348,7 +1348,7 @@ export class Engine {
     return { title: sc.title, total, scenes: extendLast(scenes, total), voice, music: p.music ? { src: fileUrl('music', p.music.file), vol: 0.16 } : undefined, labels: L, brand }
   }
 
-  private chapters(doc: { scenes: any[] }): string {
+  private chapters(doc: { scenes: TScene[] }): string {
     const out = ['00:00 ' + (doc.scenes.find((s) => s.type === 'title')?.overlay ?? doc.scenes[0]?.overlay ?? 'Intro')]
     for (const s of doc.scenes) if (s.type === 'chapter') out.push(`${mmss(s.at)} ${s.overlay}`)
     return out.join('\n')
@@ -1361,7 +1361,7 @@ export class Engine {
     fs.writeFileSync(path.join(this.dir(p), 'sources.md'), md)
   }
 
-  private writeCaptions(p: Project, doc: { voice: any[]; scenes: any[] }, out: string): void {
+  private writeCaptions(p: Project, doc: { voice: TVoice[]; scenes: TScene[] }, out: string): void {
     const blocks = this.allBlocks(p.script!)
     const lines: string[] = []
     let k = 1
@@ -1427,14 +1427,18 @@ async function thumbData(url: string, stop?: AbortSignal): Promise<string | null
   }
 }
 
-function extendLast(scenes: any[], total: number): any[] {
+function extendLast(scenes: TScene[], total: number): TScene[] {
   if (scenes.length) {
     const l = scenes[scenes.length - 1]
     l.dur = Math.max(l.dur, total - l.at)
   }
   return scenes
 }
-type Timeline = { title: string; total: number; scenes: any[]; voice: any[]; words?: WordChunk[]; music?: any; cta?: string; labels: { chapter: string; ai: string }; watermark?: string; brand?: { accent: string; font: string; channel: string; logo?: string; corner: boolean } }
+// One scene and one voice clip of the video timeline (the props of the "doc" and "short" templates, video/src/Doc.tsx).
+// blockId ties a scene or clip back to its script line; the templates ignore it.
+type TScene = { at: number; dur: number; type: string; img?: string; video?: string; seconds?: number; caption?: string; overlay?: string; sub?: string; credit?: string; ai?: boolean; num?: number; label?: string; aiLabel?: string; blockId?: string }
+type TVoice = { src: string; at: number; dur: number; blockId?: string }
+type Timeline = { title: string; total: number; scenes: TScene[]; voice: TVoice[]; words?: WordChunk[]; music?: { src: string; vol: number }; cta?: string; labels: { chapter: string; ai: string }; watermark?: string; brand?: { accent: string; font: string; channel: string; logo?: string; corner: boolean } }
 
 // Thumbnail props with the channel look.
 function thumbProps(img: string | undefined, text: string): object {

@@ -1,12 +1,14 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { EngineEvent } from '../shared/types'
 
 // The renderer talks to the engine only through this small API. Calls return { ok, data } or { ok:false, error }.
-const call = (ch: string, ...args: unknown[]): Promise<{ ok: boolean; data?: any; error?: string }> => ipcRenderer.invoke(ch, ...args)
+type Reply<T> = { ok: boolean; data?: T; error?: string }
+const call = <T = unknown>(ch: string, ...args: unknown[]): Promise<Reply<T>> => ipcRenderer.invoke(ch, ...args)
 
 const api = {
   call,
-  on: (fn: (e: any) => void): (() => void) => {
-    const l = (_: unknown, e: any): void => fn(e)
+  on: (fn: (e: EngineEvent) => void): (() => void) => {
+    const l = (_: unknown, e: EngineEvent): void => fn(e)
     ipcRenderer.on('engine', l)
     return () => ipcRenderer.removeListener('engine', l)
   },

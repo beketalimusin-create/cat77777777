@@ -173,6 +173,36 @@ export function imageCost(p: { id: string }, model: string): number {
 
 // ---------------- chat ----------------
 export type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
+
+// Shapes of the provider answers read below. Every field is optional: providers differ, change and sometimes send less.
+type StreamChunk = {
+  error?: { code?: number | string; message?: string }
+  model?: string
+  choices?: { finish_reason?: string | null; delta?: { content?: string | null } }[]
+  citations?: string[]
+  search_results?: { url?: string }[]
+  usage?: { prompt_tokens?: number; input_tokens?: number; completion_tokens?: number; output_tokens?: number; cost?: number }
+}
+type OrModel = {
+  id: string
+  name: string
+  pricing?: { prompt?: string | number; completion?: string | number }
+  context_length?: number
+  architecture?: { input_modalities?: string[]; output_modalities?: string[] }
+  supported_voices?: string[]
+}
+type OtherModel = { id?: string; name?: string; display_name?: string; context_length?: number; context_window?: number }
+type ElevenModel = { model_id: string; name?: string; can_do_text_to_speech?: boolean }
+type ElevenVoice = { voice_id: string; name?: string; labels?: { accent?: string; gender?: string } }
+type OrImageAnswer = { model?: string; usage?: { cost?: number }; choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[] }
+type ImageAnswer = { data?: { b64_json?: string; url?: string }[] }
+type OrData<T> = { data?: T }
+
+// JSON written by a model. Nothing in it is trusted: validators read every field through String(), Number(),
+// Array.isArray() and ?., and a validator that throws makes chatJson ask the model again with the error. A fixed type
+// would claim a shape the model never promised, so this one named type is where the app keeps dynamic access.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ModelJson = any
 export interface ChatArgs {
   model: string
   fallbacks?: string[]
@@ -286,9 +316,9 @@ async function chatOnce(a: ChatArgs): Promise<ChatResult> {
         if (!line.startsWith('data:')) continue
         const data = line.slice(5).trim()
         if (data === '[DONE]') continue
-        let j: any
+        let j: StreamChunk
         try {
-          j = JSON.parse(data)
+          j = JSON.parse(data) as StreamChunk
         } catch {
           continue
         }
@@ -301,7 +331,7 @@ async function chatOnce(a: ChatArgs): Promise<ChatResult> {
           a.onDelta?.(d)
         }
         if (Array.isArray(j.citations)) citations = j.citations
-        else if (Array.isArray(j.search_results)) citations = j.search_results.map((x: any) => x.url).filter(Boolean)
+        else if (Array.isArray(j.search_results)) citations = j.search_results.map((x) => x.url).filter((u): u is string => !!u)
         if (j.usage) {
           tin = j.usage.prompt_tokens ?? j.usage.input_tokens ?? 0
           tout = j.usage.completion_tokens ?? j.usage.output_tokens ?? 0
@@ -331,7 +361,7 @@ export function parseJson<T>(text: string): T {
 }
 
 // Chat that must return JSON; validates and retries once with the error message.
-export async function chatJson<T>(a: ChatArgs, validate: (v: any) => T, onCost: (r: ChatResult) => void): Promise<T> {
+export async function chatJson<T>(a: ChatArgs, validate: (v: ModelJson) => T, onCost: (r: ChatResult) => void): Promise<T> {
   let lastErr = ''
   for (let i = 0; i < 2; i++) {
     const note = `\n\nYour previous answer could not be used: ${lastErr}. Answer again with valid JSON only.`
@@ -352,7 +382,7 @@ export async function chatJson<T>(a: ChatArgs, validate: (v: any) => T, onCost: 
 let orModels: { at: number; list: ModelInfo[] } | null = null
 const otherModels = new Map<string, { at: number; list: ModelInfo[] }>()
 
-function orInfo(m: any): ModelInfo {
+function orInfo(m: OrModel): ModelInfo {
   return {
     id: m.id,
     name: m.name,
@@ -388,16 +418,16 @@ export async function listModels(provider = 'openrouter'): Promise<ModelInfo[]> 
   if (provider === 'openrouter') {
     if (orModels && Date.now() - orModels.at < 3600_000) return orModels.list
     // The plain list has text models only: voice and image models come from their own lists.
-    const extra = (kind: string): Promise<any> => fetch(PROVIDERS[0].base + '/models?output_modalities=' + kind, { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }))
+    const extra = (kind: string): Promise<OrData<OrModel[]>> => fetch(PROVIDERS[0].base + '/models?output_modalities=' + kind, { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }))
     const [a, b, c] = await Promise.all([
-      fetch(PROVIDERS[0].base + '/models', { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : Promise.reject())),
+      fetch(PROVIDERS[0].base + '/models', { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? (r.json() as Promise<OrData<OrModel[]>>) : Promise.reject())),
       extra('speech'),
       extra('image'),
     ]).catch(() => {
       throw new FriendlyError('Could not load the model list from OpenRouter.')
     })
     const seen = new Set<string>()
-    const list = [...(a as any).data, ...(b as any).data, ...(c as any).data].filter((m) => !seen.has(m.id) && seen.add(m.id)).map(orInfo)
+    const list = [...(a.data ?? []), ...(b.data ?? []), ...(c.data ?? [])].filter((m) => !seen.has(m.id) && seen.add(m.id)).map(orInfo)
     orModels = { at: Date.now(), list }
     return list
   }
@@ -412,15 +442,15 @@ export async function listModels(provider = 'openrouter'): Promise<ModelInfo[]> 
   else if (provider === 'elevenlabs') {
     const r = await fetch(base(p) + '/models', { headers: headers(p), signal: AbortSignal.timeout(SHORT_MS) }).catch(() => null)
     if (!r || !r.ok) throw r ? explain(p, r.status, '') : offline(p)
-    const j = (await r.json()) as any[]
+    const j = (await r.json()) as ElevenModel[]
     list = j.filter((m) => m.can_do_text_to_speech !== false).map((m) => ({ id: m.model_id, name: m.name || m.model_id, promptUsd: 0, completionUsd: 0, context: 0, vision: false, outputs: ['speech'] }))
   } else {
     needKey(p)
     const r = await fetch(base(p) + '/models', { headers: headers(p), signal: AbortSignal.timeout(SHORT_MS) }).catch(() => null)
     if (!r) throw offline(p)
     if (!r.ok) throw explain(p, r.status, await r.text().catch(() => ''))
-    const j = (await r.json()) as any
-    const arr: any[] = j.data ?? j.models ?? []
+    const j = (await r.json()) as { data?: OtherModel[]; models?: OtherModel[] }
+    const arr = j.data ?? j.models ?? []
     list = arr.map((m) => {
       const id = String(m.id ?? m.name ?? '').replace(/^models\//, '')
       const pr = priceOf(p, id)
@@ -444,8 +474,8 @@ export async function voices(modelStr: string): Promise<VoiceInfo[]> {
     const r = await fetch(base(p) + '/voices', { headers: headers(p), signal: AbortSignal.timeout(SHORT_MS) }).catch(() => null)
     if (!r) throw offline(p)
     if (!r.ok) throw explain(p, r.status, '')
-    const j = (await r.json()) as any
-    return (j.voices ?? []).map((v: any) => ({ id: v.voice_id, name: [v.name, v.labels?.accent, v.labels?.gender].filter(Boolean).join(' · ') }))
+    const j = (await r.json()) as { voices?: ElevenVoice[] }
+    return (j.voices ?? []).map((v) => ({ id: v.voice_id, name: [v.name, v.labels?.accent, v.labels?.gender].filter(Boolean).join(' · ') }))
   }
   if (p.id === 'openrouter') {
     const list = await listModels()
@@ -460,7 +490,7 @@ export async function balance(): Promise<{ total: number; used: number } | null>
   try {
     const r = await fetch(PROVIDERS[0].base + '/credits', { headers: headers(PROVIDERS[0]), signal: AbortSignal.timeout(SHORT_MS) })
     if (!r.ok) return null
-    const j = (await r.json()) as any
+    const j = (await r.json()) as OrData<{ total_credits?: number; total_usage?: number }>
     return { total: Number(j.data?.total_credits ?? 0), used: Number(j.data?.total_usage ?? 0) }
   } catch {
     return null
@@ -597,7 +627,7 @@ export async function image(modelStr: string, prompt: string, signal?: AbortSign
         await sleep(3000 * (attempt + 1))
         continue
       }
-      const j = (await r.json()) as any
+      const j = (await r.json()) as OrImageAnswer
       const url: string | undefined = j.choices?.[0]?.message?.images?.[0]?.image_url?.url
       if (url && url.startsWith('data:')) return { png: Buffer.from(url.split(',')[1], 'base64'), usd: Number(j.usage?.cost ?? 0), model: j.model ?? model }
       await sleep(2000)
@@ -611,7 +641,7 @@ export async function image(modelStr: string, prompt: string, signal?: AbortSign
       await sleep(3000 * (attempt + 1))
       continue
     }
-    const j = (await r.json()) as any
+    const j = (await r.json()) as ImageAnswer
     const d = j.data?.[0]
     if (d?.b64_json) return { png: Buffer.from(d.b64_json, 'base64'), usd: imageCost(p, model), model: modelStr }
     if (d?.url) {
@@ -631,7 +661,7 @@ export async function generationCost(id: string): Promise<number> {
     try {
       const r = await fetch(PROVIDERS[0].base + '/generation?id=' + encodeURIComponent(id), { headers: headers(PROVIDERS[0]), signal: AbortSignal.timeout(SHORT_MS) })
       if (r.ok) {
-        const j = (await r.json()) as any
+        const j = (await r.json()) as OrData<{ total_cost?: number; usage?: number }>
         const c = Number(j.data?.total_cost ?? j.data?.usage ?? 0)
         if (c > 0) return c
       }
@@ -703,7 +733,7 @@ export async function freeQuota(): Promise<{ used: number; limit: number; remain
   try {
     const r = await fetch(PROVIDERS[0].base + '/key', { headers: headers(PROVIDERS[0]), signal: AbortSignal.timeout(SHORT_MS) })
     if (!r.ok) return null
-    const f = ((await r.json()) as any).data?.free_model_daily_requests
+    const f = ((await r.json()) as OrData<{ free_model_daily_requests?: { used?: number; limit?: number; remaining?: number } }>).data?.free_model_daily_requests
     return f && Number.isFinite(f.limit) ? { used: Number(f.used) || 0, limit: Number(f.limit), remaining: Number(f.remaining) || 0 } : null
   } catch {
     return null

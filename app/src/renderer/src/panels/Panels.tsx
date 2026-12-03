@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { NO_MODEL } from '../../../shared/types'
 import type { AgentId, AgentInfo, Brief, Cap, Estimate, ModelInfo, Project, ProviderInfo, QueueDefaults, QueueState, Script, Packaging, Settings, VoiceInfo } from '../../../shared/types'
 import { call, get, set, useStore, currentProject, money, toast, refreshBalance, usePaid } from '../store'
@@ -70,7 +70,7 @@ function TrialBanner(): React.JSX.Element | null {
   )
 }
 
-export function statusText(p: Project): string {
+function statusText(p: Project): string {
   if (p.status === 'review') {
     const st = p.stages.find((s) => s.status === 'review')
     return st ? t('Waiting for you: {s}', { s: titleOf(st.id) }) : t('Waiting for you')
@@ -200,15 +200,23 @@ function useProviders(): ProviderInfo[] {
 }
 const modelsCache: Record<string, ModelInfo[]> = {}
 function useModels(provider: string): { list: ModelInfo[]; err: string } {
-  const [st, setSt] = useState<{ list: ModelInfo[]; err: string }>({ list: modelsCache[provider] ?? [], err: '' })
+  // The answer is kept with the provider it belongs to, so a slow answer for the previous provider never shows for this one.
+  const [st, setSt] = useState<{ provider: string; list: ModelInfo[]; err: string }>({ provider: '', list: [], err: '' })
   useEffect(() => {
-    if (modelsCache[provider]) return setSt({ list: modelsCache[provider], err: '' })
-    setSt({ list: [], err: '' })
+    if (modelsCache[provider]) return
+    let live = true
     void call<ModelInfo[]>('models', provider)
-      .then((x) => ((modelsCache[provider] = x), setSt({ list: x, err: '' })))
-      .catch((e) => setSt({ list: [], err: tr((e as Error).message) }))
+      .then((x) => {
+        modelsCache[provider] = x
+        if (live) setSt({ provider, list: x, err: '' })
+      })
+      .catch((e) => live && setSt({ provider, list: [], err: tr((e as Error).message) }))
+    return () => {
+      live = false
+    }
   }, [provider])
-  return st
+  if (modelsCache[provider]) return { list: modelsCache[provider], err: '' }
+  return st.provider === provider ? { list: st.list, err: st.err } : { list: [], err: '' }
 }
 const providerOf = (m: string, provs: ProviderInfo[]): string => {
   const i = m.indexOf(':')
@@ -223,8 +231,11 @@ function ModelPicker({ a }: { a: AgentInfo }): React.JSX.Element {
   const s = useStore((x) => x.settings)!
   const value = s.models[a.id] || a.defaultModel
   const provs = useProviders()
-  const [prov, setProv] = useState(() => providerOf(value, provs))
-  useEffect(() => setProv(providerOf(value, provs)), [value, provs.length])
+  // The provider follows the saved model; a provider picked in the list holds until the saved model changes.
+  const follow = `${value}|${provs.length}`
+  const [picked, setPicked] = useState<{ follow: string; prov: string } | null>(null)
+  const prov = picked?.follow === follow ? picked.prov : providerOf(value, provs)
+  const setProv = (x: string): void => setPicked({ follow, prov: x })
   const { list, err } = useModels(prov)
   const fit = useMemo(() => list.filter((m) => {
     if (prov !== 'openrouter') return m.outputs.includes(OUT[a.kind])
@@ -276,19 +287,25 @@ function VoicePicker(): React.JSX.Element {
   const s = useStore((x) => x.settings)!
   const meta = useStore((x) => x.meta)
   const model = s.models.narrator || meta?.agents.find((a) => a.id === 'narrator')?.defaultModel || ''
-  const [list, setList] = useState<VoiceInfo[]>([])
-  const [err, setErr] = useState('')
+  const [voices, setVoices] = useState<{ model: string; list: VoiceInfo[]; err: string }>({ model: '', list: [], err: '' })
   const [busy, setBusy] = useState(false)
   const save = (v: string): void => void call<Settings>('settings:set', { voice: v }).then((x) => set({ settings: x }))
   useEffect(() => {
-    setErr('')
+    let live = true
     void call<VoiceInfo[]>('voices', model)
       .then((v) => {
-        setList(v)
+        if (!live) return
+        setVoices({ model, list: v, err: '' })
         if (v.length && !v.some((x) => x.id === get().settings?.voice)) save(v[0].id)
       })
-      .catch((e) => (setList([]), setErr(tr((e as Error).message))))
+      .catch((e) => live && setVoices({ model, list: [], err: tr((e as Error).message) }))
+    return () => {
+      live = false
+    }
   }, [model])
+  // Voices of the previous narrator model are never shown for this one while its list loads.
+  const list = voices.model === model ? voices.list : []
+  const err = voices.model === model ? voices.err : ''
   const preview = async (): Promise<void> => {
     setBusy(true)
     try {
@@ -362,10 +379,10 @@ function PresetsBox(): React.JSX.Element {
   const [quota, setQuota] = useState<{ used: number; limit: number; remaining: number } | null>(null)
   const orKey = !!s.providers.openrouter?.hasKey
   useEffect(() => {
-    void window.api.call('presets').then((r) => r.ok && setD(r.data))
+    void window.api.call<{ list: PresetInfo[]; active: string | null }>('presets').then((r) => r.ok && setD(r.data ?? null))
   }, [s.models])
   useEffect(() => {
-    if (orKey) void window.api.call('freeQuota').then((r) => r.ok && setQuota(r.data))
+    if (orKey) void window.api.call<{ used: number; limit: number; remaining: number } | null>('freeQuota').then((r) => r.ok && setQuota(r.data ?? null))
   }, [orKey, d?.active])
   const apply = async (p: PresetInfo): Promise<void> => {
     setBusy(p.id)
@@ -577,11 +594,11 @@ function useEstimate(minutes: number, makeShort: boolean, shorts: number): (Esti
   useEffect(() => {
     let live = true
     const tm = setTimeout(() => {
-      void window.api.call('estimate', { minutes, makeShort, shorts }).then(async (r) => {
-        if (!r.ok || !live) return
-        const est = r.data as Estimate
-        const q = est.freeRequests ? await window.api.call('freeQuota') : null
-        if (live) setE({ ...est, quota: q?.ok ? q.data : null })
+      void window.api.call<Estimate>('estimate', { minutes, makeShort, shorts }).then(async (r) => {
+        if (!r.ok || !live || !r.data) return
+        const est = r.data
+        const q = est.freeRequests ? await window.api.call<{ remaining: number; limit: number } | null>('freeQuota') : null
+        if (live) setE({ ...est, quota: q?.ok ? q.data ?? null : null })
       })
     }, 250)
     return () => {
@@ -727,8 +744,8 @@ function TopicsPanel(): React.JSX.Element {
       const searches = await call<{ q: string; score: number }[]>('topics:find', seed, language)
       setRes({ searches, ideas: [], error: '' })
       setThinking(true)
-      const r = await window.api.call('topics:ideas', seed, language, searches)
-      setRes({ searches, ideas: r.ok ? r.data : [], error: r.ok ? '' : r.error ?? '' })
+      const r = await window.api.call<Idea[]>('topics:ideas', seed, language, searches)
+      setRes({ searches, ideas: r.ok ? r.data ?? [] : [], error: r.ok ? '' : r.error ?? '' })
     } finally {
       setBusy(false)
       setThinking(false)
@@ -1008,10 +1025,17 @@ function YoutubePanel({ p }: { p: Project }): React.JSX.Element {
   const [busy, setBusy] = useState(false)
   const vdone = Object.values(p.versions ?? {}).filter((v) => v.status === 'done').length
   useEffect(() => {
-    void call<YtDefaults>('youtube:defaults', p.id, lang || undefined).then((x) => {
-      setD(x); setTitle(x.titles[0] ?? p.name); setDesc(x.description); setTags(x.tags.join(', ')); setAi(x.aiUse)
-    })
-  }, [p.id, lang, vdone])
+    let live = true
+    void call<YtDefaults>('youtube:defaults', p.id, lang || undefined)
+      .then((x) => {
+        if (!live) return // an answer for the previous language or project
+        setD(x); setTitle(x.titles[0] ?? p.name); setDesc(x.description); setTags(x.tags.join(', ')); setAi(x.aiUse)
+      })
+      .catch((e) => live && toast('error', tr((e as Error).message)))
+    return () => {
+      live = false
+    }
+  }, [p.id, p.name, lang, vdone])
   const canUpload = s.youtube.builtInClient || s.youtube.ownClient
   // YouTube counts the description in bytes: Cyrillic, Hindi or Japanese letters take 2-3 bytes each.
   const descBytes = new TextEncoder().encode(desc).length
@@ -1037,7 +1061,7 @@ function YoutubePanel({ p }: { p: Project }): React.JSX.Element {
     await call('youtube:upload', p.id, which, meta, lang || undefined)
     setD(await call<YtDefaults>('youtube:defaults', p.id, lang || undefined))
   }
-  const Status = ({ which, label }: { which: string; label: string }): React.JSX.Element | null => {
+  const status = (which: string, label: string): React.JSX.Element | null => {
     const st = yt[`${p.id}:${key(which)}`]
     const url = d?.done[which]
     if (st?.stage === 'upload') return <div className="yt-status"><span>{t('Uploading… {p}%', { p: Math.round((st.progress ?? 0) * 100) })}</span><div className="mini-bar"><i style={{ width: `${Math.round((st.progress ?? 0) * 100)}%` }} /></div></div>
@@ -1108,8 +1132,8 @@ function YoutubePanel({ p }: { p: Project }): React.JSX.Element {
           {!lang && Object.keys(d.localizations).length ? (
             <label className="check"><input type="checkbox" checked={loc} onChange={(e) => setLoc(e.target.checked)} /> {t('Add the translated titles and descriptions ({l})', { l: Object.keys(d.localizations).join(', ') })}</label>
           ) : null}
-          <Status which="video" label={t('Video')} />
-          {d.shorts.map((x, i) => <Status key={x.which} which={x.which} label={d.shorts.length > 1 ? `Short ${i + 1}` : 'Short'} />)}
+          {status('video', t('Video'))}
+          {d.shorts.map((x, i) => <Fragment key={x.which}>{status(x.which, d.shorts.length > 1 ? `Short ${i + 1}` : 'Short')}</Fragment>)}
           {d.shorts.length ? (
             <div className="shorts-up">
               {d.shorts.map((x, i) => (
@@ -1141,8 +1165,10 @@ function SocialBox({ p, d, lang }: { p: Project; d: YtDefaults; lang: string }):
   const [ig, setIg] = useState(true)
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState<Record<string, string>>({})
-  const [posted, setPosted] = useState<Record<string, string>>(d.social)
-  useEffect(() => setPosted(d.social), [d])
+  // Posts made here are kept until fresh defaults arrive from the app (a new d), which already include them.
+  const [mine, setMine] = useState<{ d: YtDefaults; posted: Record<string, string> } | null>(null)
+  const posted = mine?.d === d ? mine.posted : d.social
+  const setPosted = (x: Record<string, string>): void => setMine({ d, posted: x })
   const ready = s.social.keySet && !!s.social.user
   const post = async (which: string): Promise<void> => {
     setBusy(which)
@@ -1417,7 +1443,7 @@ function PiperBox(): React.JSX.Element {
   const [busy, setBusy] = useState('')
   const on = (s.models.narrator ?? '').startsWith('piper:')
   useEffect(() => {
-    void window.api.call('piper:state').then((r) => r.ok && setSt(r.data))
+    void window.api.call<PiperInfo>('piper:state').then((r) => r.ok && setSt(r.data ?? null))
   }, [])
   const install = async (language: string): Promise<void> => {
     setBusy(language)
@@ -1460,7 +1486,7 @@ function BrandBox(): React.JSX.Element {
   const b = s.brand
   const [logo, setLogo] = useState('')
   useEffect(() => {
-    void window.api.call('brand:logoUrl').then((r) => r.ok && setLogo(r.data))
+    void window.api.call<string>('brand:logoUrl').then((r) => r.ok && setLogo(r.data ?? ''))
   }, [b.logo])
   const save = async (patch: Partial<Settings['brand']>): Promise<void> => {
     set({ settings: await call<Settings>('settings:set', { brand: patch }) })

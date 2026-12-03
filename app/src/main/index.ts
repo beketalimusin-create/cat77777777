@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { NO_MODEL, type EngineEvent, type StageId } from '../shared/types'
+import { NO_MODEL, type Brief, type EngineEvent, type StageId } from '../shared/types'
 import { AGENTS } from './agents'
 import { Engine, STAGES, ONE_AT_A_TIME } from './engine'
 import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar, getLessons, setLessons, ytGet } from './settings'
@@ -12,7 +12,7 @@ import { resolveChannel, channelVideos, findOutliers, RadarError } from './radar
 import { channelLessons } from './learn'
 import { initUpdater, installUpdate, updateState, checkForUpdates } from './updater'
 import { connect as ytConnect, disconnect as ytDisconnect, setOwnClient, uploadVideo, setThumbnail, type UploadMeta, myVideoStats } from './youtube'
-import { listModels, balance, checkKey, voices, speech, presetFor, providerList, freeQuota, agentPlan, searchesWeb, isFreeModel, splitModel, chatJson } from './ai'
+import { listModels, balance, checkKey, voices, speech, presetFor, providerList, freeQuota, agentPlan, searchesWeb, isFreeModel, splitModel, chatJson, type ModelJson } from './ai'
 import { estimateVideo, type AgentPlan } from './estimate'
 import { PRESETS, resolvePreset, activePreset, FREE_FALLBACKS } from './presets'
 import { writeWavBuffer } from './audio'
@@ -179,10 +179,11 @@ function createWindow(): void {
 const licensed = async (): Promise<boolean> => !licenseRequired() || (await recheck()) === 'valid'
 
 function handlers(): void {
-  const h = (ch: string, fn: (...a: any[]) => any): void => {
+  // Arguments come from the renderer: each handler declares what it expects and checks what matters (pid() below).
+  const h = <A extends unknown[]>(ch: string, fn: (...a: A) => unknown): void => {
     ipcMain.handle(ch, async (_e, ...args) => {
       try {
-        return { ok: true, data: await fn(...args) }
+        return { ok: true, data: await fn(...(args as A)) }
       } catch (e) {
         if (!(e instanceof FriendlyError)) log('warn', ch, e)
         return { ok: false, error: (e as Error).message || String(e) }
@@ -196,7 +197,7 @@ function handlers(): void {
   }
   h('meta', () => ({ agents: AGENTS, stages: STAGES, version: app.getVersion(), licenseRequired: licenseRequired(), purchaseUrl: purchaseUrl(), debug: DEBUG, logDir: logDir() }))
   h('settings:get', () => publicSettings())
-  h('settings:set', async (patch) => {
+  h('settings:set', async (patch: Parameters<typeof update>[0]) => {
     const moving = patch && typeof patch.projectsDir === 'string' && patch.projectsDir !== projectsDir()
     if (moving && engine.list().some((p) => engine.isRunning(p.id))) throw new FriendlyError('Stop the running project first, then change the folder.')
     const s = update(patch)
@@ -214,8 +215,8 @@ function handlers(): void {
     const err = p?.stages.find((x) => x.status === 'error')
     return { message: String(m?.message ?? ''), email: String(m?.email ?? ''), attachLog: m?.attachLog !== false, chat: typeof m?.chat === 'string' ? m.chat : undefined, stage: err?.id, error: err?.error }
   }
-  h('support:preview', (m) => messageJson(devMsg(m)))
-  h('support:send', (m) => sendMessage(devMsg(m)))
+  h('support:preview', (m: Parameters<typeof devMsg>[0]) => messageJson(devMsg(m)))
+  h('support:send', (m: Parameters<typeof devMsg>[0]) => sendMessage(devMsg(m)))
   h('help:faq', () => FAQ)
   h('help:ask', (history: HelpTurn[], projectId?: string) => {
     const s = publicSettings()
@@ -302,7 +303,7 @@ Seed word: ${String(seed ?? '').slice(0, 80)}
 
 SEARCHES (score):
 ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
-        (v) => (Array.isArray(v.ideas) ? v.ideas : []).map((i: any) => ({ topic: String(i.topic ?? '').trim().slice(0, 200), why: String(i.why ?? ''), searches: (i.searches ?? []).map(String).slice(0, 3) })).filter((i: any) => i.topic.length >= 8),
+        (v) => (Array.isArray(v.ideas) ? v.ideas : []).map((i: ModelJson) => ({ topic: String(i.topic ?? '').trim().slice(0, 200), why: String(i.why ?? ''), searches: (i.searches ?? []).map(String).slice(0, 3) })).filter((i: { topic: string }) => i.topic.length >= 8),
         () => {})
     } finally {
       log('info', 'topics', `ideas from ${m} in ${Date.now() - t0} ms`)
@@ -338,21 +339,21 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   h('projects', () => engine.list())
   // Queue of topics (autopilot). Needs a licence: the trial is one video.
   h('queue:get', () => queue.state())
-  h('queue:add', (topics: string[], defaults) => queue.add(Array.isArray(topics) ? topics : [], defaults))
+  h('queue:add', (topics: string[], defaults: Parameters<typeof queue.add>[1]) => queue.add(Array.isArray(topics) ? topics : [], defaults))
   h('queue:defaults', (d) => queue.setDefaults(d ?? {}))
   h('queue:remove', (id: string) => queue.remove(String(id)))
   h('queue:clear', () => queue.clearFinished())
   h('queue:start', () => queue.start())
   h('queue:pause', () => queue.pause())
-  h('project:create', async (brief, budget) => {
+  h('project:create', async (brief: Brief, budget: number) => {
     if (await licensed()) return engine.create(brief, budget)
     if (trialProjectId()) throw new Error('The free trial video is already made. Buy a licence to make more videos.')
     const p = engine.create({ ...brief, sourceUrl: undefined, captions: undefined, minutes: Math.min(3, Number(brief.minutes) || 2) }, budget, true)
     setTrialProject(p.id)
     return p
   })
-  h('project:start', async (id) => {
-    pid(id)
+  h('project:start', async (raw: unknown) => {
+    const id = pid(raw)
     if (!(await licensed()) && id !== trialProjectId()) throw new FriendlyError('Activate your licence first (Settings → Licence).')
     if (engine.busyWithOther(id)) throw new FriendlyError(ONE_AT_A_TIME)
     const missing = engine.preflight()
@@ -397,8 +398,10 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   }
   // Stop also cancels a TikTok/Instagram post of that project that is still uploading or waiting for its status.
   const socialAborts = new Map<string, AbortController>()
-  h('project:stop', (id) => {
-    for (const [k, c] of socialAborts) if (k.startsWith(pid(id) + ':')) c.abort()
+  h('project:stop', (raw: unknown) => {
+    // checked first: with no post in flight the loop below never ran pid(), so any id reached engine.stop
+    const id = pid(raw)
+    for (const [k, c] of socialAborts) if (k.startsWith(id + ':')) c.abort()
     engine.stop(id)
   })
   // The skill file for AI agents (Claude Code and others): shown in Explorer so the buyer can copy it to their agent.
@@ -441,7 +444,7 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   })
   h('project:approve', (id, stage, payload) => engine.approve(pid(id), stageOk(stage), payload))
   h('project:redo', (id, stage) => engine.redo(pid(id), stageOk(stage)))
-  h('project:budget', (id, usd) => engine.setBudget(pid(id), usd))
+  h('project:budget', (id: unknown, usd: unknown) => engine.setBudget(pid(id), Number(usd)))
   h('project:delete', (id) => engine.remove(pid(id)))
   // Paid licence only: lock a block, or redo one block or one scene with an instruction.
   const paidOnly = async (): Promise<void> => {

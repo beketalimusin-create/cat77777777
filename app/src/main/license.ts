@@ -8,7 +8,7 @@ import { LICENSE_ENDPOINT, PURCHASE_URL } from './config'
 // No licence endpoint configured = developer build: the licence screen is skipped.
 
 export function hwid(): string {
-  let id = ''
+  let id: string
   try {
     id = execSync('reg query HKLM\\SOFTWARE\\Microsoft\\Cryptography /v MachineGuid', { encoding: 'utf8', windowsHide: true }).split('REG_SZ').pop()!.trim()
   } catch {

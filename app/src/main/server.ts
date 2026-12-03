@@ -1,4 +1,5 @@
 import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -70,7 +71,7 @@ export async function startServer(r: Record<string, string>): Promise<number> {
   })
   srv.on('clientError', (_e, sock) => sock.destroy())
   await new Promise<void>((ok) => srv!.listen(0, '127.0.0.1', () => ok()))
-  port = (srv.address() as any).port
+  port = (srv.address() as AddressInfo).port
   return port
 }
 

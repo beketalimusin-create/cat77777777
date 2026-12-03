@@ -1,5 +1,6 @@
 import { shell, nativeImage } from 'electron'
 import http from 'node:http'
+import type { AddressInfo } from 'node:net'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import type { ChannelVideoStat, EngineEvent } from '../shared/types'
@@ -27,11 +28,20 @@ function client(): { id: string; secret: string } {
 
 const b64url = (b: Buffer): string => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
-async function tokenRequest(params: Record<string, string>): Promise<any> {
+// Google answers read in this file; every field may be missing.
+type TokenAnswer = { access_token: string; refresh_token?: string; expires_in?: number; scope?: string; error?: string; error_description?: string }
+type ApiFail = { error?: { status?: string; errors?: { reason?: string }[] } }
+type YtSnippet = { title?: string; publishedAt?: string }
+type YtList<T> = { items?: T[] }
+type MyChannel = YtList<{ snippet?: YtSnippet; contentDetails?: { relatedPlaylists?: { uploads?: string } } }>
+type MyVideos = YtList<{ id: string; snippet?: YtSnippet; statistics?: { viewCount?: string }; contentDetails?: { duration?: string; videoId?: string } }>
+type Report = { rows?: (string | number)[][] }
+
+async function tokenRequest(params: Record<string, string>): Promise<TokenAnswer> {
   const r = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params).toString(), signal: AbortSignal.timeout(30_000),
   })
-  const j = (await r.json().catch(() => ({}))) as any
+  const j = (await r.json().catch(() => ({}))) as TokenAnswer
   if (!r.ok) throw new YtError(j.error === 'invalid_grant' ? 'YouTube access expired. Connect your channel again.' : `Google sign-in failed: ${j.error_description || j.error || r.status}`)
   return j
 }
@@ -50,7 +60,7 @@ async function accessToken(): Promise<string> {
 
 async function channelName(): Promise<string> {
   const r = await fetch('https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true', { headers: { Authorization: 'Bearer ' + (await accessToken()) }, signal: AbortSignal.timeout(30_000) })
-  const j = (await r.json().catch(() => ({}))) as any
+  const j = (await r.json().catch(() => ({}))) as MyChannel
   return j.items?.[0]?.snippet?.title || 'your channel'
 }
 
@@ -75,7 +85,7 @@ export async function connect(withAnalytics = false): Promise<{ channel: string 
     let port = 0
     const timer = setTimeout(() => (srv.close(), reject(new YtError('Google sign-in timed out. Try again.'))), 5 * 60_000)
     srv.listen(0, '127.0.0.1', () => {
-      port = (srv.address() as any).port
+      port = (srv.address() as AddressInfo).port
       const q = new URLSearchParams({
         client_id: c.id, redirect_uri: `http://127.0.0.1:${port}`, response_type: 'code', scope: withAnalytics ? `${SCOPES} ${ANALYTICS}` : SCOPES, state,
         code_challenge: challenge, code_challenge_method: 'S256', access_type: 'offline', prompt: 'consent',
@@ -105,7 +115,7 @@ export function setOwnClient(id: string, secret: string): void {
   access = null
 }
 
-function apiError(status: number, body: any): YtError {
+function apiError(status: number, body: ApiFail): YtError {
   const reason = body?.error?.errors?.[0]?.reason || body?.error?.status || ''
   if (status === 401) return new YtError('YouTube access expired. Connect your channel again.')
   if (/quotaExceeded|rateLimitExceeded/.test(reason)) return new YtError('YouTube daily upload quota is used up. Try again tomorrow, or add your own Google client in Settings → YouTube.')
@@ -192,9 +202,9 @@ export async function uploadVideo(file: string, meta: UploadMeta, onProgress: (f
         continue
       }
       if (r.ok) {
-        const j = (await r.json()) as any
+        const j = (await r.json()) as { id: string }
         onProgress(1)
-        return j.id as string
+        return j.id
       }
       if (r.status >= 500 && ++fails <= 6) {
         await sleep(2000 * fails)
@@ -230,7 +240,7 @@ export async function setThumbnail(videoId: string, png: string): Promise<string
       method: 'POST', headers: { Authorization: 'Bearer ' + (await accessToken()), 'Content-Type': 'image/jpeg' }, body: new Uint8Array(jpg), signal: AbortSignal.timeout(60_000),
     })
     if (r.ok) return null
-    const j = (await r.json().catch(() => ({}))) as any
+    const j = (await r.json().catch(() => ({}))) as ApiFail
     const reason = j?.error?.errors?.[0]?.reason || ''
     return /forbidden|insufficientPermissions/i.test(reason) || r.status === 403
       ? 'YouTube did not accept the custom thumbnail: verify your channel by phone at youtube.com/verify, then set it in YouTube Studio.'
@@ -243,33 +253,33 @@ export async function setThumbnail(videoId: string, png: string): Promise<string
 export type Emit = (e: EngineEvent) => void
 
 // ---------- learn from your channel (paid) ----------
-async function getJson(url: string): Promise<{ ok: boolean; status: number; body: any }> {
+async function getJson<T>(url: string): Promise<{ ok: boolean; status: number; body: Partial<T> }> {
   const r = await fetch(url, { headers: { Authorization: 'Bearer ' + (await accessToken()) }, signal: AbortSignal.timeout(30_000) })
-  return { ok: r.ok, status: r.status, body: await r.json().catch(() => ({})) }
+  return { ok: r.ok, status: r.status, body: ((await r.json().catch(() => ({}))) ?? {}) as Partial<T> }
 }
 
 // The newest 50 uploads of the connected channel with views and length (Data API, already granted), plus
 // average view duration and the share watched when the analytics permission was given.
 export async function myVideoStats(): Promise<{ stats: ChannelVideoStat[]; analytics: boolean }> {
-  const ch = await getJson('https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true')
+  const ch = await getJson<MyChannel>('https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true')
   if (ch.status === 401) throw new YtError('YouTube access expired. Connect your channel again.')
   const uploads = ch.body?.items?.[0]?.contentDetails?.relatedPlaylists?.uploads
   if (!uploads) throw new YtError('This Google account has no YouTube channel yet. Create one at youtube.com, then try again.')
-  const list = await getJson(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`)
-  const ids: string[] = (list.body?.items ?? []).map((i: any) => i.contentDetails?.videoId).filter(Boolean)
+  const list = await getJson<MyVideos>(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(uploads)}`)
+  const ids = (list.body?.items ?? []).map((i) => i.contentDetails?.videoId).filter((x): x is string => !!x)
   if (!ids.length) return { stats: [], analytics: false }
-  const v = await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(',')}`)
-  const stats: ChannelVideoStat[] = (v.body?.items ?? []).map((x: any) => ({
+  const v = await getJson<MyVideos>(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(',')}`)
+  const stats: ChannelVideoStat[] = (v.body?.items ?? []).map((x) => ({
     id: String(x.id), title: String(x.snippet?.title ?? ''), views: Number(x.statistics?.viewCount ?? 0),
     published: Date.parse(x.snippet?.publishedAt ?? '') || 0, seconds: isoSeconds(x.contentDetails?.duration ?? ''),
   }))
   if (!ytGet().analytics) return { stats, analytics: false }
   const today = new Date().toISOString().slice(0, 10)
   const q = new URLSearchParams({ ids: 'channel==MINE', startDate: '2006-01-01', endDate: today, metrics: 'views,averageViewDuration,averageViewPercentage', dimensions: 'video', sort: '-views', maxResults: '200' })
-  const a = await getJson('https://youtubeanalytics.googleapis.com/v2/reports?' + q.toString())
+  const a = await getJson<Report>('https://youtubeanalytics.googleapis.com/v2/reports?' + q.toString())
   // No access (permission removed, API not enabled for an own client): the views alone still teach something.
   if (!a.ok) return { stats, analytics: false }
-  const rows = new Map<string, [number, number]>((a.body?.rows ?? []).map((r: any[]) => [String(r[0]), [Number(r[2]), Number(r[3])]] as [string, [number, number]]))
+  const rows = new Map<string, [number, number]>((a.body?.rows ?? []).map((r) => [String(r[0]), [Number(r[2]), Number(r[3])]] as [string, [number, number]]))
   for (const s of stats) {
     const r = rows.get(s.id)
     if (r) Object.assign(s, { avgSec: Math.round(r[0]), avgPct: Math.round(r[1] * 10) / 10 })

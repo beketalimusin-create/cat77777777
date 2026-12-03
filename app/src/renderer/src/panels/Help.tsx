@@ -63,7 +63,7 @@ function AskMaya({ onSend }: { onSend: (chat: string) => void }): React.JSX.Elem
     setText('')
     setBusy(true)
     try {
-      const r = await window.api.call(
+      const r = await window.api.call<{ noKey?: boolean; text?: string }>(
         'help:ask',
         next.map(({ role, text }) => ({ role, text })),
         current ?? undefined
@@ -143,7 +143,7 @@ function AskMaya({ onSend }: { onSend: (chat: string) => void }): React.JSX.Elem
 function Faq({ onWrite }: { onWrite: () => void }): React.JSX.Element {
   const [list, setList] = useState<{ q: string; a: string }[]>([])
   useEffect(() => {
-    void window.api.call('help:faq').then((r) => r.ok && setList(r.data))
+    void window.api.call<{ q: string; a: string }[]>('help:faq').then((r) => r.ok && setList(r.data ?? []))
   }, [])
   return (
     <>

@@ -8,12 +8,15 @@ const WIKI: Record<string, string> = { English: 'en', Spanish: 'es', Portuguese:
 
 export interface FoundText { id: string; title: string; url: string; publisher: string; text: string }
 
-async function getJson(url: string, stop?: AbortSignal): Promise<any> {
+// Wikipedia API answers (action=query), only the fields read below.
+type WikiAnswer = { query?: { search?: { title: string }[]; pages?: Record<string, { title?: string; extract?: string }> } }
+
+async function getJson(url: string, stop?: AbortSignal): Promise<WikiAnswer | null> {
   const ctl = new AbortController()
   const t = setTimeout(() => ctl.abort(), 20000)
   try {
     const r = await fetch(url, { headers: UA, signal: stop ? AbortSignal.any([ctl.signal, stop]) : ctl.signal })
-    return r.ok ? await r.json() : null
+    return r.ok ? ((await r.json()) as WikiAnswer) : null
   } catch {
     return null
   } finally {
@@ -23,17 +26,17 @@ async function getJson(url: string, stop?: AbortSignal): Promise<any> {
 
 async function search(lang: string, q: string, n: number, stop?: AbortSignal): Promise<string[]> {
   const j = await getJson(`https://${lang}.wikipedia.org/w/api.php?` + new URLSearchParams({ action: 'query', list: 'search', srsearch: q, srlimit: String(n), format: 'json', origin: '*' }), stop)
-  return (j?.query?.search ?? []).map((x: any) => String(x.title))
+  return (j?.query?.search ?? []).map((x) => String(x.title))
 }
 
 async function article(lang: string, title: string, stop?: AbortSignal): Promise<{ title: string; text: string } | null> {
   const j = await getJson(`https://${lang}.wikipedia.org/w/api.php?` + new URLSearchParams({ action: 'query', prop: 'extracts', explaintext: '1', redirects: '1', titles: title, format: 'json', origin: '*' }), stop)
-  const page: any = Object.values(j?.query?.pages ?? {})[0]
+  const page = Object.values(j?.query?.pages ?? {})[0]
   const text = String(page?.extract ?? '')
     .replace(/\n==+\s*(See also|References|Notes|Further reading|External links|Bibliography|Sources|Литература|Примечания|Ссылки|См\. также)\s*==+[\s\S]*$/i, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
-  return text.length > 400 ? { title: String(page.title), text } : null
+  return text.length > 400 ? { title: String(page?.title), text } : null
 }
 
 // Up to `max` articles, most relevant first; each text is cut to `chars` characters.
@@ -103,7 +106,7 @@ export function pageText(html: string, url: string): { title: string; text: stri
   body = /<article\b[\s\S]*<\/article>/i.exec(body)?.[0] ?? /<main\b[\s\S]*<\/main>/i.exec(body)?.[0] ?? /<body\b[\s\S]*<\/body>/i.exec(body)?.[0] ?? body
   body = body.replace(/<(nav|header|footer|aside|form|button|figure)\b[\s\S]*?<\/\1>/gi, ' ')
   const text = decode(body.replace(/<\/(p|div|h[1-6]|li|tr|blockquote|section|article)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' '))
-    .replace(/[ \t ]+/g, ' ').split('\n').map((l) => l.trim()).filter((l) => l.length > 1).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+    .replace(/[ \t\u00a0]+/g, ' ').split('\n').map((l) => l.trim()).filter((l) => l.length > 1).join('\n').replace(/\n{3,}/g, '\n\n').trim()
   let host = url
   try {
     host = new URL(url).hostname.replace(/^www\./, '')

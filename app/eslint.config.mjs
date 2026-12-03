@@ -28,5 +28,21 @@ export default defineConfig(
       ...eslintPluginReactRefresh.configs.vite.rules
     }
   },
+  {
+    // Unused names that start with "_" are deliberate (rest-sibling omits, ignored arguments).
+    rules: {
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true }]
+    }
+  },
+  {
+    // Plain JavaScript build and test scripts cannot carry type annotations.
+    files: ['**/*.{js,mjs,cjs}'],
+    rules: { '@typescript-eslint/explicit-function-return-type': 'off' }
+  },
+  {
+    // Remotion templates are bundled by Remotion, not hot-reloaded by Vite.
+    files: ['video/**'],
+    rules: { 'react-refresh/only-export-components': 'off' }
+  },
   eslintConfigPrettier
 )

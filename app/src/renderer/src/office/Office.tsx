@@ -53,18 +53,26 @@ export function Office(): React.JSX.Element {
   const balance = useStore((s) => s.balance)
   const refs = useRef<Record<string, HTMLDivElement | null>>({})
   const box = useRef<HTMLDivElement | null>(null)
-  const [, force] = useState(0)
+  // Desk centres for the flying documents, measured after layout and again whenever the office changes size.
+  const [spots, setSpots] = useState<Record<string, { x: number; y: number }>>({})
   useLayoutEffect(() => {
-    const r = (): void => force((x) => x + 1)
-    window.addEventListener('resize', r)
-    return () => window.removeEventListener('resize', r)
-  }, [])
-  const center = (id: AgentId): { x: number; y: number } => {
-    const el = refs.current[id], b = box.current
-    if (!el || !b) return { x: 0, y: 0 }
-    const r = el.getBoundingClientRect(), bb = b.getBoundingClientRect()
-    return { x: r.left - bb.left + r.width / 2, y: r.top - bb.top + r.height * 0.55 }
-  }
+    const b = box.current
+    if (!b) return
+    const measure = (): void => {
+      const bb = b.getBoundingClientRect()
+      const next: Record<string, { x: number; y: number }> = {}
+      for (const [id, el] of Object.entries(refs.current)) {
+        if (!el) continue
+        const r = el.getBoundingClientRect()
+        next[id] = { x: r.left - bb.left + r.width / 2, y: r.top - bb.top + r.height * 0.55 }
+      }
+      setSpots(next)
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(b)
+    return () => ro.disconnect()
+  }, [meta])
+  const center = (id: AgentId): { x: number; y: number } => spots[id] ?? { x: 0, y: 0 }
   return (
     <div className="office" ref={box}>
       <div className="office-head">
@@ -86,7 +94,9 @@ export function Office(): React.JSX.Element {
       </div>
       <div className="floor" style={{ backgroundImage: 'url(./office/bg.webp)' }}>
         <div className="desks">
-          {meta?.agents.map((a, i) => <Desk key={a.id} a={a} seed={i} onRef={(el) => (refs.current[a.id] = el)} />)}
+          {meta?.agents.map((a, i) => <Desk key={a.id} a={a} seed={i} onRef={(el) => {
+            refs.current[a.id] = el
+          }} />)}
         </div>
       </div>
       {flights.map((f) => {
