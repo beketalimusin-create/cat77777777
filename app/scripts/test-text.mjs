@@ -274,6 +274,39 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   ok('voice retries follow Retry-After, at most a minute')
 }
 
+// ---------- ai.ts: a reasoning model that thinks past the token cap (Russian fact-check, 3 Dec 2026) ----------
+{
+  // ernie-5.5-flash-preview:free thinks 1000-2800 tokens on the same request; at the cap it stops with no answer.
+  const seen = []
+  const srv = http.createServer((req, res) => {
+    let b = ''
+    req.on('data', (c) => (b += c))
+    req.on('end', () => {
+      const body = JSON.parse(b)
+      seen.push(body.max_tokens)
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      const ev = (j) => res.write('data: ' + JSON.stringify(j) + '\n\n')
+      ev({ model: 'thinker', choices: [{ delta: { reasoning: 'thinking hard '.repeat(50) } }] })
+      if (body.max_tokens > 4000) ev({ choices: [{ delta: { content: '{"issues":[]}' }, finish_reason: 'stop' }] })
+      else ev({ choices: [{ delta: {}, finish_reason: 'length' }] })
+      res.end('data: [DONE]\n\n')
+    })
+  })
+  await new Promise((r) => srv.listen(0, '::1', r))
+  const home = path.join(tmp, 'thinker'); mkdirSync(home, { recursive: true })
+  writeFileSync(path.join(home, 'settings.json'), JSON.stringify({ customBase: `http://[::1]:${srv.address().port}/v1` }))
+  const stub = path.join(tmp, 'electron-stub-thinker.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(home)}, isPackaged: false, getVersion: () => '0.0.0' }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const out = path.join(tmp, 'ai-thinker.mjs')
+  await build({ entryPoints: ['src/main/ai.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const A = await import(pathToFileURL(out).href)
+  const r = await A.chat({ model: 'custom:thinker', system: 's', user: 'u', maxTokens: 3000 })
+  srv.close()
+  assert.equal(r.text, '{"issues":[]}'); assert.equal(seen[0], 4000); assert.ok(seen[1] >= 8000, String(seen)); ok('an answer cut off by thinking is asked again with room to answer: ' + seen.join(' -> '))
+}
+
 // ---------- presets.ts: the free team never keeps a model OpenRouter dropped (hero recording 3 Dec 2026) ----------
 {
   const stub = path.join(tmp, 'electron-stub.mjs')

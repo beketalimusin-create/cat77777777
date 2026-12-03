@@ -39,6 +39,8 @@ export class FriendlyError extends Error {
     super(msg)
   }
 }
+// A reasoning model spent the whole token cap on thinking and stopped before the answer (finish_reason "length").
+class ThoughtOut extends FriendlyError {}
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 // A wait that ends early when the user presses Stop.
@@ -191,13 +193,19 @@ export async function chat(a: ChatArgs): Promise<ChatResult> {
   needKey(p)
   if (p.id !== 'openrouter' && !orModels && !isLocal(p)) await listModels().catch(() => {}) // prices for the estimate
   let last: Error | null = null
+  let maxTokens = a.maxTokens
   for (let attempt = 0; attempt < (a.retries ?? 4); attempt++) {
     try {
-      return await chatOnce(a)
+      return await chatOnce({ ...a, maxTokens })
     } catch (e) {
       last = e as Error
       if (a.signal?.aborted) throw new FriendlyError('Stopped.')
       if (!(e instanceof FriendlyError) || !e.retry) throw e
+      // Thinking ate the cap (ernie-5.5-flash-preview:free thinks 1000-2800 tokens on one fact check): give it room.
+      if (e instanceof ThoughtOut) {
+        maxTokens = Math.min(32000, Math.max(4000, maxTokens ?? 8000) * 2)
+        continue
+      }
       await sleep(2000 * (attempt + 1) ** 2)
     }
   }
@@ -263,7 +271,7 @@ async function chatOnce(a: ChatArgs): Promise<ChatResult> {
   }
   const reader = r.body.getReader()
   const dec = new TextDecoder()
-  let buf = '', text = '', model = a.model, usd = 0, tin = 0, tout = 0
+  let buf = '', text = '', model = a.model, usd = 0, tin = 0, tout = 0, finish = ''
   let citations: string[] = []
   try {
     for (;;) {
@@ -286,6 +294,7 @@ async function chatOnce(a: ChatArgs): Promise<ChatResult> {
         }
         if (j.error) throw explain(p, Number(j.error.code) || 500, j.error.message || '')
         if (j.model) model = or ? j.model : p.id + ':' + String(j.model).replace(/^models\//, '')
+        if (j.choices?.[0]?.finish_reason) finish = String(j.choices[0].finish_reason)
         const d = j.choices?.[0]?.delta?.content
         if (d) {
           text += d
@@ -308,7 +317,7 @@ async function chatOnce(a: ChatArgs): Promise<ChatResult> {
   } finally {
     release()
   }
-  if (!text.trim()) throw new FriendlyError('The model returned an empty answer. Retrying…', true)
+  if (!text.trim()) throw new (finish === 'length' ? ThoughtOut : FriendlyError)('The model returned an empty answer. Retrying…', true)
   return { text, model, usd, tokensIn: tin, tokensOut: tout, citations }
 }
 
