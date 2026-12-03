@@ -195,9 +195,11 @@ export async function uploadVideo(file: string, meta: UploadMeta, onProgress: (f
         continue
       }
       if (r.status === 308) {
+        // No Range header: YouTube kept nothing yet (Google's resumable upload docs), so the chunk is sent again.
         const range = r.headers.get('range')
-        pos = range ? Number(range.split('-')[1]) + 1 : pos + len
-        fails = 0
+        if (!range && ++fails > 6) throw new YtError('The connection to YouTube kept dropping. Check your internet and press Upload again.')
+        pos = range ? Number(range.split('-')[1]) + 1 : 0
+        if (range) fails = 0
         onProgress(pos / size)
         continue
       }

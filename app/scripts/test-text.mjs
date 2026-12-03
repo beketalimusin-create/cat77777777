@@ -428,6 +428,44 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   }
 }
 
+// ---------- youtube.ts: a 308 without Range means YouTube kept nothing of that chunk (Google's resumable upload docs) ----------
+{
+  const home = mkdtempSync(path.join(tmpdir(), 'cat-yt-'))
+  writeFileSync(path.join(home, 'settings.json'), JSON.stringify({ yt: { refreshEnc: 'plain:' + Buffer.from('refresh-token').toString('base64'), clientId: 'cid' } }))
+  const stub = path.join(tmp, 'electron-stub-yt.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(home)}, isPackaged: false, getVersion: () => '0.0.0' }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const nativeImage = {}; export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const out = path.join(tmp, 'youtube.mjs')
+  await build({ entryPoints: ['src/main/youtube.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const Y = await import(pathToFileURL(out).href)
+  const size = 8 * 1024 * 1024 + 100
+  const file = path.join(home, 'video.mp4')
+  writeFileSync(file, Buffer.alloc(size))
+  const real = globalThis.fetch
+  const puts = []
+  let kept = 0
+  globalThis.fetch = async (url, o = {}) => {
+    if (String(url).includes('oauth2')) return new Response(JSON.stringify({ access_token: 'a', expires_in: 3600 }))
+    if (String(url).includes('uploadType=resumable')) return new Response('{}', { headers: { location: 'https://upload.example/u1' } })
+    const range = o.headers['Content-Range']
+    puts.push(range)
+    if (range.startsWith('bytes */')) return new Response('', { status: 308, ...(kept ? { headers: { range: `bytes=0-${kept - 1}` } } : {}) })
+    const from = Number(range.split(' ')[1].split('-')[0])
+    if (puts.length === 1) return new Response('', { status: 308 }) // the first chunk was lost on YouTube's side
+    if (from !== kept) return new Response('{}', { status: 400 })
+    kept = Number(range.split('-')[1].split('/')[0]) + 1
+    return kept === size ? new Response(JSON.stringify({ id: 'vid1' })) : new Response('', { status: 308, headers: { range: `bytes=0-${kept - 1}` } })
+  }
+  try {
+    const id = await Y.uploadVideo(file, { title: 't', description: 'd', tags: [], privacy: 'private', aiUse: false }, () => {})
+    assert.equal(id, 'vid1'); assert.ok(puts.filter((r) => r.startsWith('bytes 0-')).length === 2, 'the first chunk is sent again: ' + puts.join(' | '))
+    ok('YouTube upload: a chunk YouTube did not keep is sent again')
+  } finally {
+    globalThis.fetch = real
+  }
+}
+
 // ---------- piper.ts: a voice settings file cut off mid-write must not break every later line ----------
 {
   const stub = path.join(tmp, 'electron-stub.mjs')
