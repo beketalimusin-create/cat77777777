@@ -173,6 +173,8 @@ export interface Brand {
 }
 
 export interface ModelInfo { id: string; name: string; promptUsd: number; completionUsd: number; context: number; vision: boolean; outputs: string[]; voices?: string[] }
+// An agent switched off on purpose (the free team's artist while OpenRouter has no free image model).
+export const NO_MODEL = 'none'
 export type Cap = 'text' | 'vision' | 'search' | 'image' | 'speech'
 export interface ProviderInfo { id: string; name: string; keyUrl: string; noKey?: boolean; builtIn?: boolean; caps: Cap[] }
 export interface VoiceInfo { id: string; name: string }

@@ -1,4 +1,4 @@
-import type { AgentId, AgentInfo, ModelInfo } from '../shared/types'
+import { NO_MODEL, type AgentId, type AgentInfo, type ModelInfo } from '../shared/types'
 import { listModels } from './ai'
 
 // Ready-made teams: one click sets a model for every agent. All three run on one OpenRouter key.
@@ -19,7 +19,7 @@ export const PRESETS: Preset[] = [
     models: {
       producer: 'nvidia/nemotron-3-ultra-550b-a55b:free', researcher: 'baidu/ernie-5.5-flash-preview:free', writer: 'nvidia/nemotron-3-ultra-550b-a55b:free',
       factchecker: 'baidu/ernie-5.5-flash-preview:free', storyboarder: 'baidu/ernie-5.5-flash-preview:free', archivist: 'nvidia/nemotron-3.5-super-vl:free',
-      artist: 'recraft/recraft-v4.1-flash-v2:free', narrator: 'heygen/heygen-voice-1-turbo:free', inspector: 'nvidia/nemotron-3.5-super-vl:free',
+      artist: NO_MODEL, narrator: 'heygen/heygen-voice-1-turbo:free', inspector: 'nvidia/nemotron-3.5-super-vl:free',
       packager: 'baidu/ernie-5.5-flash-preview:free',
     },
     voice: 'bram',
@@ -50,7 +50,8 @@ export const FREE_FALLBACKS: Record<string, string[]> = {
   vision: ['nvidia/nemotron-3.5-super-vl:free', 'google/gemma-4-31b-it:free', 'openrouter/free'],
 }
 
-const free = (m: ModelInfo): boolean => /:free$/.test(m.id) || (m.promptUsd === 0 && m.completionUsd === 0)
+// Image models are priced per picture, so their token prices are 0 even when they cost money: only ":free" counts there.
+const free = (m: ModelInfo): boolean => /:free$/.test(m.id) || (m.promptUsd === 0 && m.completionUsd === 0 && !m.outputs.includes('image'))
 function fits(m: ModelInfo, kind: AgentInfo['kind']): boolean {
   if (kind === 'image') return m.outputs.includes('image')
   if (kind === 'speech') return m.outputs.includes('speech')
@@ -61,11 +62,20 @@ function fits(m: ModelInfo, kind: AgentInfo['kind']): boolean {
 export async function resolvePreset(id: string, agents: AgentInfo[]): Promise<{ models: Record<string, string>; voice: string; replaced: string[] }> {
   const p = PRESETS.find((x) => x.id === id)
   if (!p) throw new Error('Unknown preset.')
-  const list = await listModels()
+  return pickPresetModels(p, agents, await listModels())
+}
+
+// The same against a given model list (no network: tested on its own).
+export function pickPresetModels(p: Preset, agents: AgentInfo[], list: ModelInfo[]): { models: Record<string, string>; voice: string; replaced: string[] } {
   const models: Record<string, string> = {}
   const replaced: string[] = []
   for (const a of agents.filter((x) => x.usesModel)) {
     const want = p.models[a.id] ?? ''
+    // No free image model on OpenRouter (Dec 2026): the free team's artist is off, and turns on by itself once one appears.
+    if (want === NO_MODEL) {
+      models[a.id] = list.find((m) => fits(m, a.kind) && free(m))?.id ?? NO_MODEL
+      continue
+    }
     if (!want || list.some((m) => m.id === want)) {
       models[a.id] = want
       continue
@@ -75,7 +85,7 @@ export async function resolvePreset(id: string, agents: AgentInfo[]): Promise<{ 
     // The free team must never fall back to a paid model: an empty id would mean the agent's paid default. With no
     // free replacement today the narrator uses the free voice on this computer, and any other agent keeps its free
     // model (if OpenRouter really dropped it, that agent's calls fail instead of costing money).
-    if (!pick && p.id === 'free') pick = a.kind === 'speech' ? 'piper:local' : want
+    if (!pick && p.id === 'free') pick = a.kind === 'speech' ? 'piper:local' : a.kind === 'image' ? NO_MODEL : want
     models[a.id] = pick
     replaced.push(a.id)
   }

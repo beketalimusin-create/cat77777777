@@ -107,7 +107,7 @@ const ja: Locale = {
     'runs on this PC': 'このPCで動作', '(free)': '（無料）', Error: 'エラー', Video: '動画',
     'Updating to {v}… {p}%': '{v} に更新中… {p}%', 'Version {v} is ready': 'バージョン {v} の準備ができました', 'Restart to update': '再起動して更新',
     'Free trial: 1 video': '無料体験：動画 1 本', 'Free trial used': '無料体験は使用済み', 'Buy a licence': 'ライセンスを購入', 'Enter licence key': 'ライセンスキーを入力',
-    Provider: 'プロバイダー', Model: 'モデル', 'Choose a model': 'モデルを選択', 'Model name': 'モデル名',
+    Provider: 'プロバイダー', Model: 'モデル', 'No AI pictures (archives only)': 'AI画像なし（アーカイブのみ）', 'Choose a model': 'モデルを選択', 'Model name': 'モデル名',
     'Connect more providers in Settings to see them here.': '設定で他のプロバイダーを接続すると、ここに表示されます。',
     Voice: '声', 'Choose a voice': '声を選択', Listen: '試聴', '{n} voices. A preview costs a fraction of a cent.': '{n} 種類の声。試聴は 1 セントにも満たない費用です。',
     'Hello! This is how I will narrate your video.': 'こんにちは！あなたの動画はこんな声でナレーションします。',

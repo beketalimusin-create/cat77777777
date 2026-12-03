@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NO_MODEL } from '../../../shared/types'
 import type { AgentId, AgentInfo, Brief, Cap, Estimate, ModelInfo, Project, ProviderInfo, QueueDefaults, QueueState, Script, Packaging, Settings, VoiceInfo } from '../../../shared/types'
 import { call, get, set, useStore, currentProject, money, toast, refreshBalance, usePaid } from '../store'
 import { t, tr, roleOf, descOf, stageTitle, LANGS } from '../i18n'
@@ -236,6 +237,8 @@ function ModelPicker({ a }: { a: AgentInfo }): React.JSX.Element {
   const label = (id: string): string => (prov === 'openrouter' ? id : id.slice(prov.length + 1))
   const info = fit.find((m) => m.id === value)
   const mine = providerOf(value, provs) === prov
+  // The artist can be switched off: pictures then come only from the free archives (the free team today).
+  const off = a.kind === 'image' && prov === 'openrouter'
   return (
     <>
       <div className="row">
@@ -247,9 +250,10 @@ function ModelPicker({ a }: { a: AgentInfo }): React.JSX.Element {
         </label>
         <label className="field">
           <span>{t('Model')}</span>
-          {fit.length ? (
-            <select value={fit.some((m) => m.id === value) ? value : ''} onChange={(e) => e.target.value && pick(e.target.value)}>
-              {!fit.some((m) => m.id === value) ? <option value="">{mine ? label(value) : t('Choose a model')}</option> : null}
+          {fit.length || off ? (
+            <select value={fit.some((m) => m.id === value) || (off && value === NO_MODEL) ? value : ''} onChange={(e) => e.target.value && pick(e.target.value)}>
+              {!fit.some((m) => m.id === value) && !(off && value === NO_MODEL) ? <option value="">{mine ? label(value) : t('Choose a model')}</option> : null}
+              {off ? <option value={NO_MODEL}>{t('No AI pictures (archives only)')}</option> : null}
               {fit.slice(0, 200).map((m) => (
                 <option key={m.id} value={m.id}>{label(m.id)}{m.promptUsd || m.completionUsd ? ` · $${m.promptUsd.toFixed(2)} / $${m.completionUsd.toFixed(2)}` : ''}</option>
               ))}
@@ -1343,7 +1347,7 @@ export function SettingsPanel(): React.JSX.Element {
         {meta?.agents.filter((a) => a.usesModel).map((a) => (
           <div key={a.id} className="kv-row">
             <span>{a.name} · {roleOf(a.id, a.role)}</span>
-            <b>{(s.models[a.id] || a.defaultModel).replace(/^(\w+):/, (_, x: string) => x + ' · ')}</b>
+            <b>{s.models[a.id] === NO_MODEL ? t('No AI pictures (archives only)') : (s.models[a.id] || a.defaultModel).replace(/^(\w+):/, (_, x: string) => x + ' · ')}</b>
           </div>
         ))}
       </div>

@@ -2,6 +2,7 @@ import { app, safeStorage } from 'electron'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { NO_MODEL } from '../shared/types'
 import type { AgentId, Brand, ChannelLessons, RadarChannel, Settings } from '../shared/types'
 import { LICENSE_ENDPOINT, YT_CLIENT_ID, YT_VERIFIED } from './config'
 import type { ErrorReports } from './report'
@@ -60,6 +61,7 @@ function cleanBrand(v: Partial<Brand>, cur: Brand): Brand {
 const file = (): string => path.join(app.getPath('userData'), 'settings.json')
 
 let cache: Stored | null = null
+const DROPPED_FREE = ['recraft/recraft-v4.1-flash-v2:free']
 
 function load(): Stored {
   if (cache) return cache
@@ -72,6 +74,8 @@ function load(): Stored {
       /* first run, or a broken file: try the temp copy */
     }
   }
+  // OpenRouter dropped the free team's image model in Dec 2026 (no free one left): saved settings turn the artist off.
+  if (s.models?.artist && DROPPED_FREE.includes(s.models.artist)) s.models = { ...s.models, artist: NO_MODEL }
   cache = s
   return s
 }

@@ -107,7 +107,7 @@ const es: Locale = {
     'runs on this PC': 'funciona en este PC', '(free)': '(gratis)', Error: 'Error', Video: 'Vídeo',
     'Updating to {v}… {p}%': 'Actualizando a {v}… {p}%', 'Version {v} is ready': 'La versión {v} está lista', 'Restart to update': 'Reiniciar para actualizar',
     'Free trial: 1 video': 'Prueba gratis: 1 vídeo', 'Free trial used': 'Prueba gratis usada', 'Buy a licence': 'Comprar licencia', 'Enter licence key': 'Introducir clave',
-    Provider: 'Proveedor', Model: 'Modelo', 'Choose a model': 'Elige un modelo', 'Model name': 'Nombre del modelo',
+    Provider: 'Proveedor', Model: 'Modelo', 'No AI pictures (archives only)': 'Sin imágenes de IA (solo archivos)', 'Choose a model': 'Elige un modelo', 'Model name': 'Nombre del modelo',
     'Connect more providers in Settings to see them here.': 'Conecta más proveedores en Ajustes para verlos aquí.',
     Voice: 'Voz', 'Choose a voice': 'Elige una voz', Listen: 'Escuchar', '{n} voices. A preview costs a fraction of a cent.': '{n} voces. Una prueba cuesta una fracción de céntimo.',
     'Hello! This is how I will narrate your video.': '¡Hola! Así narraré tu vídeo.',

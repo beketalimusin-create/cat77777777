@@ -107,7 +107,7 @@ const hi: Locale = {
     'runs on this PC': 'इसी PC पर चलता है', '(free)': '(मुफ़्त)', Error: 'त्रुटि', Video: 'वीडियो',
     'Updating to {v}… {p}%': '{v} पर अपडेट हो रहा है… {p}%', 'Version {v} is ready': 'संस्करण {v} तैयार है', 'Restart to update': 'अपडेट के लिए रीस्टार्ट करें',
     'Free trial: 1 video': 'मुफ़्त ट्रायल: 1 वीडियो', 'Free trial used': 'मुफ़्त ट्रायल इस्तेमाल हो चुका', 'Buy a licence': 'लाइसेंस ख़रीदें', 'Enter licence key': 'लाइसेंस कुंजी डालें',
-    Provider: 'प्रदाता', Model: 'मॉडल', 'Choose a model': 'मॉडल चुनें', 'Model name': 'मॉडल का नाम',
+    Provider: 'प्रदाता', Model: 'मॉडल', 'No AI pictures (archives only)': 'AI तस्वीरें नहीं (सिर्फ़ आर्काइव)', 'Choose a model': 'मॉडल चुनें', 'Model name': 'मॉडल का नाम',
     'Connect more providers in Settings to see them here.': 'उन्हें यहाँ देखने के लिए सेटिंग्स में और प्रदाता जोड़ें।',
     Voice: 'आवाज़', 'Choose a voice': 'आवाज़ चुनें', Listen: 'सुनें', '{n} voices. A preview costs a fraction of a cent.': '{n} आवाज़ें। एक प्रीव्यू का ख़र्च एक सेंट से भी कम है।',
     'Hello! This is how I will narrate your video.': 'नमस्ते! मैं आपके वीडियो को इस तरह सुनाऊँगा।',

@@ -371,14 +371,17 @@ function guessOutputs(id: string): string[] {
 export async function listModels(provider = 'openrouter'): Promise<ModelInfo[]> {
   if (provider === 'openrouter') {
     if (orModels && Date.now() - orModels.at < 3600_000) return orModels.list
-    const [a, b] = await Promise.all([
+    // The plain list has text models only: voice and image models come from their own lists.
+    const extra = (kind: string): Promise<any> => fetch(PROVIDERS[0].base + '/models?output_modalities=' + kind, { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] }))
+    const [a, b, c] = await Promise.all([
       fetch(PROVIDERS[0].base + '/models', { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : Promise.reject())),
-      fetch(PROVIDERS[0].base + '/models?output_modalities=speech', { signal: AbortSignal.timeout(SHORT_MS) }).then((r) => (r.ok ? r.json() : { data: [] })).catch(() => ({ data: [] })),
+      extra('speech'),
+      extra('image'),
     ]).catch(() => {
       throw new FriendlyError('Could not load the model list from OpenRouter.')
     })
     const seen = new Set<string>()
-    const list = [...(a as any).data, ...(b as any).data].filter((m) => !seen.has(m.id) && seen.add(m.id)).map(orInfo)
+    const list = [...(a as any).data, ...(b as any).data, ...(c as any).data].filter((m) => !seen.has(m.id) && seen.add(m.id)).map(orInfo)
     orModels = { at: Date.now(), list }
     return list
   }

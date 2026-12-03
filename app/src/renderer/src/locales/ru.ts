@@ -112,7 +112,7 @@ const ru: Locale = {
     'Updating to {v}… {p}%': 'Обновление до {v}… {p}%', 'Version {v} is ready': 'Версия {v} готова', 'Restart to update': 'Перезапустить и обновить',
     'Free trial: 1 video': 'Бесплатно: 1 видео', 'Free trial used': 'Пробное видео сделано', 'Buy a licence': 'Купить лицензию', 'Enter licence key': 'Ввести ключ',
     // agent card, providers, voice
-    Provider: 'Провайдер', Model: 'Модель', 'Choose a model': 'Выберите модель', 'Model name': 'Название модели',
+    Provider: 'Провайдер', Model: 'Модель', 'No AI pictures (archives only)': 'Без ИИ-картинок (только архивы)', 'Choose a model': 'Выберите модель', 'Model name': 'Название модели',
     'Connect more providers in Settings to see them here.': 'Подключите других провайдеров в настройках, и они появятся здесь.',
     Voice: 'Голос', 'Choose a voice': 'Выберите голос', Listen: 'Послушать', '{n} voices. A preview costs a fraction of a cent.': 'Голосов: {n}. Прослушивание стоит доли цента.',
     'Hello! This is how I will narrate your video.': 'Привет! Вот так я озвучу ваше видео.',

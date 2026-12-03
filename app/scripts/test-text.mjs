@@ -239,6 +239,41 @@ export const shell = {}; export const BrowserWindow = class {}; export const net
   assert.equal(piper.builtIn, true); ok('Piper is marked built in (left out of the setup wizard)')
 }
 
+// ---------- presets.ts: the free team never keeps a model OpenRouter dropped (hero recording 3 Dec 2026) ----------
+{
+  const stub = path.join(tmp, 'electron-stub.mjs')
+  const out = path.join(tmp, 'presets.mjs')
+  await build({ entryPoints: ['src/main/presets.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const P = await import(pathToFileURL(out).href)
+  const G = await load('src/main/agents.ts')
+  const free = P.PRESETS.find((p) => p.id === 'free')
+  const m = (id, outputs, usd = 0) => ({ id, name: id, promptUsd: usd, completionUsd: usd, context: 0, vision: false, outputs })
+  // today's OpenRouter: free text and voice models, image models only paid
+  const today = [...Object.values(free.models).filter((id) => !/recraft/.test(id)).map((id) => m(id, /heygen/.test(id) ? ['speech'] : ['text'])), m('recraft/recraft-v4.1-flash-v2', ['image'], 1.7)]
+  const a = P.pickPresetModels(free, G.AGENTS, today)
+  assert.equal(a.models.artist, 'none', 'no free image model: no AI pictures, never a dead or paid id'); ok('free team without a free image model draws nothing (no wasted requests)')
+  assert.ok(Object.entries(a.models).every(([k, v]) => k === 'artist' || /:free$/.test(v)), 'every other agent stays free'); ok('free team stays on free models')
+  const b = P.pickPresetModels(free, G.AGENTS, [...today, m('acme/pic-1:free', ['image'])])
+  assert.equal(b.models.artist, 'acme/pic-1:free'); ok('a free image model, once OpenRouter has one, is used')
+  // OpenRouter prices image models per picture: their token prices are 0, which must not read as "free"
+  const c = P.pickPresetModels(free, G.AGENTS, [...today, m('recraft/recraft-v4.1-flash', ['image'], 0)])
+  assert.equal(c.models.artist, 'none'); ok('a paid image model with zero token prices is not taken for free')
+}
+{
+  // A buyer who picked the free team before Dec 2026 has the dropped model saved: it reads as "off", not as a failing call.
+  const home = path.join(tmp, 'old-free-user'); mkdirSync(home, { recursive: true })
+  writeFileSync(path.join(home, 'settings.json'), JSON.stringify({ models: { artist: 'recraft/recraft-v4.1-flash-v2:free', writer: 'nvidia/nemotron-3-ultra-550b-a55b:free' } }))
+  const stub = path.join(tmp, 'electron-stub-old.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(home)}, isPackaged: false, getVersion: () => '0.0.0' }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const out = path.join(tmp, 'settings-old.mjs')
+  await build({ entryPoints: ['src/main/settings.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub }, packages: 'external' })
+  const St = await import(pathToFileURL(out).href)
+  assert.equal(St.modelFor('artist', 'x'), 'none'); assert.equal(St.modelFor('writer', 'x'), 'nvidia/nemotron-3-ultra-550b-a55b:free')
+  ok('saved settings with the dropped free image model switch the artist off')
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

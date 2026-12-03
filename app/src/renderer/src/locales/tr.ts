@@ -107,7 +107,7 @@ const tr: Locale = {
     'runs on this PC': 'bu bilgisayarda çalışır', '(free)': '(ücretsiz)', Error: 'Hata', Video: 'Video',
     'Updating to {v}… {p}%': '{v} sürümüne güncelleniyor… %{p}', 'Version {v} is ready': '{v} sürümü hazır', 'Restart to update': 'Güncellemek için yeniden başlat',
     'Free trial: 1 video': 'Ücretsiz deneme: 1 video', 'Free trial used': 'Ücretsiz deneme kullanıldı', 'Buy a licence': 'Lisans satın al', 'Enter licence key': 'Lisans anahtarı gir',
-    Provider: 'Sağlayıcı', Model: 'Model', 'Choose a model': 'Bir model seç', 'Model name': 'Model adı',
+    Provider: 'Sağlayıcı', Model: 'Model', 'No AI pictures (archives only)': 'Yapay zekâ görseli yok (yalnızca arşivler)', 'Choose a model': 'Bir model seç', 'Model name': 'Model adı',
     'Connect more providers in Settings to see them here.': 'Burada görmek için Ayarlar’dan başka sağlayıcılar bağla.',
     Voice: 'Ses', 'Choose a voice': 'Bir ses seç', Listen: 'Dinle', '{n} voices. A preview costs a fraction of a cent.': '{n} ses. Bir ön dinleme bir sentin çok küçük bir kısmına mal olur.',
     'Hello! This is how I will narrate your video.': 'Merhaba! Videonu böyle anlatacağım.',

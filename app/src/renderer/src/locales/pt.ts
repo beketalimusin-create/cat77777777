@@ -107,7 +107,7 @@ const pt: Locale = {
     'runs on this PC': 'roda neste PC', '(free)': '(grátis)', Error: 'Erro', Video: 'Vídeo',
     'Updating to {v}… {p}%': 'Atualizando para {v}… {p}%', 'Version {v} is ready': 'A versão {v} está pronta', 'Restart to update': 'Reiniciar para atualizar',
     'Free trial: 1 video': 'Teste grátis: 1 vídeo', 'Free trial used': 'Teste grátis usado', 'Buy a licence': 'Comprar licença', 'Enter licence key': 'Inserir chave',
-    Provider: 'Provedor', Model: 'Modelo', 'Choose a model': 'Escolha um modelo', 'Model name': 'Nome do modelo',
+    Provider: 'Provedor', Model: 'Modelo', 'No AI pictures (archives only)': 'Sem imagens de IA (só arquivos)', 'Choose a model': 'Escolha um modelo', 'Model name': 'Nome do modelo',
     'Connect more providers in Settings to see them here.': 'Conecte mais provedores nas Configurações para vê-los aqui.',
     Voice: 'Voz', 'Choose a voice': 'Escolha uma voz', Listen: 'Ouvir', '{n} voices. A preview costs a fraction of a cent.': '{n} vozes. Uma prévia custa uma fração de centavo.',
     'Hello! This is how I will narrate your video.': 'Olá! É assim que vou narrar seu vídeo.',

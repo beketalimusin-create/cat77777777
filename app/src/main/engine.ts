@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { nativeImage } from 'electron'
 import crypto from 'node:crypto'
+import { NO_MODEL } from '../shared/types'
 import type { AgentId, AgentState, Asset, Brief, EngineEvent, Project, Research, Script, ScriptBlock, Shot, StageId, StageState, VoiceClip, Packaging, FactIssue, Angle, LangVersion, MainSource, SceneType } from '../shared/types'
 import { AGENTS, PROMPTS, agent } from './agents'
 import { chatJson, ChatResult, FriendlyError, image, speech, generationCost, Part, missingProviders, isFreeModel, searchesWeb } from './ai'
@@ -1221,7 +1222,8 @@ export class Engine {
       }
     }
     // No real image: a clearly stylised illustration (needs at least $1 on the OpenRouter balance).
-    if (this.noArt.has(p.id)) return none
+    // The artist can be off (the free team while OpenRouter has no free image model): then no request at all.
+    if (this.noArt.has(p.id) || this.model('artist').model === NO_MODEL) return none
     try {
       this.budget(p)
       this.setAgent('artist', 'thinking', 'Drawing an illustration', p.id)
@@ -1236,8 +1238,8 @@ export class Engine {
     } catch (e) {
       if (this.signal(p).aborted) throw e
       const msg = (e as Error).message
-      // Out of credits for image models: say it once and stop trying for the rest of this stage.
-      if (/credits/i.test(msg)) this.noArt.add(p.id)
+      // Out of credits, or the model is gone from OpenRouter: say it once and stop trying for the rest of this stage.
+      if (/credits|not available/i.test(msg)) this.noArt.add(p.id)
       this.log(p, 'artist', 'No illustration: ' + msg)
       this.setAgent('artist', 'idle', undefined, p.id)
       return none

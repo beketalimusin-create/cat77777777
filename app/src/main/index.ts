@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import type { EngineEvent, StageId } from '../shared/types'
+import { NO_MODEL, type EngineEvent, type StageId } from '../shared/types'
 import { AGENTS } from './agents'
 import { Engine, STAGES, ONE_AT_A_TIME } from './engine'
 import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar, getLessons, setLessons, ytGet } from './settings'
@@ -270,7 +270,8 @@ function handlers(): void {
   // Cost and requests of a video before it starts, for the current team.
   h('estimate', async (b: { minutes?: number; makeShort?: boolean; shorts?: number }) => {
     const plan: Partial<Record<string, AgentPlan>> = {}
-    for (const a of AGENTS.filter((x) => x.usesModel)) plan[a.id] = await agentPlan(modelFor(a.id, a.defaultModel))
+    // An agent switched off (NO_MODEL) makes no requests and costs nothing.
+    for (const a of AGENTS.filter((x) => x.usesModel)) if (modelFor(a.id, a.defaultModel) !== NO_MODEL) plan[a.id] = await agentPlan(modelFor(a.id, a.defaultModel))
     const m = (id: string): string => modelFor(id as never, AGENTS.find((a) => a.id === id)!.defaultModel)
     return estimateVideo({
       minutes: Math.min(30, Math.max(1, Number(b?.minutes) || 6)), shorts: b?.makeShort ? Number(b.shorts) || 1 : 0,
