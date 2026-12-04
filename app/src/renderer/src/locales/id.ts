@@ -472,6 +472,7 @@ const id: Locale = {
     'Are updates paid?': 'Apakah pembaruan berbayar?',
     'No. The app downloads updates itself and installs them when you close it.': 'Tidak. Aplikasi mengunduh pembaruan sendiri dan memasangnya saat kamu menutupnya.',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'File suara di komputer ini rusak dan sudah dihapus. Tekan “Coba lagi” untuk mengunduh suaranya lagi.',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': 'Video tidak bisa dirender. Tekan “Coba lagi”. Kalau gagal lagi, tutup program lain: proses render butuh banyak memori. ({e})',
   },
 }
 export default id

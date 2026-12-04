@@ -472,6 +472,7 @@ const tr: Locale = {
     'Are updates paid?': 'Güncellemeler ücretli mi?',
     'No. The app downloads updates itself and installs them when you close it.': 'Hayır. Uygulama güncellemeleri kendisi indirir ve kapattığında kurar.',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'Bu bilgisayardaki ses dosyaları bozulmuştu ve silindi. Sesi yeniden indirmek için “Yeniden dene” düğmesine basın.',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': 'Video oluşturulamadı. “Yeniden dene” düğmesine basın. Yine olmazsa diğer programları kapatın: video oluşturmak çok bellek ister. ({e})',
   },
 }
 export default tr

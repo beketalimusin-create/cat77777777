@@ -466,6 +466,32 @@ export const nativeImage = {}; export const shell = {}; export const BrowserWind
   }
 }
 
+// ---------- render.ts: a failed render says what to do, a stopped one stays "stopped" ----------
+{
+  const stub = path.join(tmp, 'electron-stub-render.mjs')
+  writeFileSync(stub, `export const app = { getPath: () => ${JSON.stringify(tmp)}, isPackaged: false, getVersion: () => '0.0.0', getAppPath: () => ${JSON.stringify(tmp)} }
+export const safeStorage = { isEncryptionAvailable: () => false, encryptString: (s) => Buffer.from(s), decryptString: (b) => String(b) }
+export const shell = {}; export const BrowserWindow = class {}; export const net = {}; export default { app, safeStorage, shell }`)
+  const rem = path.join(tmp, 'remotion-stub.mjs')
+  writeFileSync(rem, `export const selectComposition = async () => ({})
+export const ensureBrowser = async () => {}
+export const renderStill = async () => {}
+let cancelled = false
+export const makeCancelSignal = () => ({ cancelSignal: {}, cancel: () => { cancelled = true } })
+export const renderMedia = async () => { await new Promise((r) => setTimeout(r, 20)); throw new Error(cancelled ? 'renderMedia() got cancelled' : 'The writable stream closed before it accepted all data.') }`)
+  const out = path.join(tmp, 'render.mjs')
+  await build({ entryPoints: ['src/main/render.ts'], outfile: out, bundle: true, platform: 'node', format: 'esm', logLevel: 'error', alias: { electron: stub, '@remotion/renderer': rem }, packages: 'external' })
+  const R = await import(pathToFileURL(out).href)
+  const e = await R.renderVideo('doc', {}, path.join(tmp, 'r', 'video.mp4'), () => {}).then(() => null, (x) => x)
+  assert.equal(e?.message, 'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. (The writable stream closed before it accepted all data.)')
+  assert.ok(e.retry === false || e.retry === undefined, 'no automatic retry'); ok('a failed render explains what to do')
+  const sig = {}
+  const p2 = R.renderVideo('doc', {}, path.join(tmp, 'r', 'video2.mp4'), () => {}, sig).then(() => null, (x) => x)
+  await new Promise((r) => setTimeout(r, 5))
+  sig.cancel()
+  assert.match((await p2).message, /cancelled/); ok('a stopped render is not reported as a failure')
+}
+
 // ---------- piper.ts: a voice settings file cut off mid-write must not break every later line ----------
 {
   const stub = path.join(tmp, 'electron-stub.mjs')
@@ -517,6 +543,19 @@ export const nativeImage = {}; export const shell = {}; export const BrowserWind
     assert.equal([...String(tr).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(), want, `${k}: placeholders of "${en}"`)
   }
   ok('every translation keeps the {placeholders} of its phrase')
+}
+
+// ---------- i18n: engine errors with a technical reason or a price are translated as templates ----------
+{
+  globalThis.document ??= { documentElement: {} }
+  const I = await load('src/renderer/src/i18n.ts')
+  I.setLang('ru')
+  assert.equal(I.tr('The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. (The writable stream closed before it accepted all data.)'),
+    'Не получилось собрать видео. Нажмите «Повторить». Если снова не выйдет, закройте другие программы: для сборки видео нужно много памяти. (The writable stream closed before it accepted all data.)')
+  ok('render failure is translated, the technical reason kept')
+  assert.ok(I.tr('This project reached its budget ($3.00). Raise the budget (the $ button next to Stop) and press Continue.').includes('$3.00') && !/reached its budget/.test(I.tr('This project reached its budget ($3.00). Raise the budget (the $ button next to Stop) and press Continue.')))
+  ok('budget stop is translated with its amount')
+  I.setLang('en')
 }
 
 // ---------- research.ts (network, optional) ----------

@@ -472,6 +472,7 @@ const de: Locale = {
     'Are updates paid?': 'Kosten Updates etwas?',
     'No. The app downloads updates itself and installs them when you close it.': 'Nein. Die App lädt Updates selbst herunter und installiert sie, wenn du sie schließt.',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'Die Sprachdateien auf diesem Computer waren beschädigt und wurden entfernt. Klicke auf „Erneut versuchen“, um die Stimme neu herunterzuladen.',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': 'Das Video konnte nicht gerendert werden. Klicke auf „Erneut versuchen“. Klappt es wieder nicht, schließ andere Programme: Das Rendern braucht viel Arbeitsspeicher. ({e})',
   },
 }
 export default de

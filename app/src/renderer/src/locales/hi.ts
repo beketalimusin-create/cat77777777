@@ -472,6 +472,7 @@ const hi: Locale = {
     'Are updates paid?': 'क्या अपडेट के पैसे लगते हैं?',
     'No. The app downloads updates itself and installs them when you close it.': 'नहीं। ऐप अपडेट खुद डाउनलोड करता है और बंद करने पर इंस्टॉल कर देता है।',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'इस कंप्यूटर पर आवाज़ की फ़ाइलें खराब हो गई थीं और हटा दी गई हैं। आवाज़ फिर से डाउनलोड करने के लिए “फिर से कोशिश करें” दबाएँ।',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': 'वीडियो रेंडर नहीं हो सका। “फिर से कोशिश करें” दबाएँ। अगर फिर भी न हो, तो दूसरे प्रोग्राम बंद करें: रेंडर करने में बहुत मेमोरी लगती है। ({e})',
   },
 }
 export default hi

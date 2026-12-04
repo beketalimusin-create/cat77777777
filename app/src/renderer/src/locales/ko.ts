@@ -472,6 +472,7 @@ const ko: Locale = {
     'Are updates paid?': '업데이트는 유료인가요?',
     'No. The app downloads updates itself and installs them when you close it.': '아니요. 앱이 업데이트를 직접 내려받고, 앱을 닫을 때 설치합니다.',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': '이 컴퓨터의 음성 파일이 손상되어 삭제했습니다. “다시 시도”를 누르면 음성을 다시 내려받습니다.',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': '영상을 렌더링하지 못했습니다. “다시 시도”를 누르세요. 다시 실패하면 다른 프로그램을 닫으세요. 렌더링에는 메모리가 많이 필요합니다. ({e})',
   },
 }
 export default ko

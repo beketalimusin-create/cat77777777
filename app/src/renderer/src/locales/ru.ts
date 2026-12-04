@@ -454,6 +454,7 @@ const ru: Locale = {
     'Are updates paid?': 'Обновления платные?',
     'No. The app downloads updates itself and installs them when you close it.': 'Нет. Программа сама скачивает обновления и ставит их, когда вы её закрываете.',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'Файлы голоса на этом компьютере были повреждены и удалены. Нажмите «Повторить», чтобы скачать голос заново.',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': 'Не получилось собрать видео. Нажмите «Повторить». Если снова не выйдет, закройте другие программы: для сборки видео нужно много памяти. ({e})',
   },
 }
 export default ru

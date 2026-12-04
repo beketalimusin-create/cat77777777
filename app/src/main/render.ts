@@ -3,6 +3,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import os from 'node:os'
 import { renderMedia, renderStill, selectComposition, ensureBrowser } from '@remotion/renderer'
+import { FriendlyError } from './ai'
 
 // Local rendering with the prebuilt Remotion bundle (resources/video, built by `npm run video:bundle`).
 const res = (...p: string[]): string => (app.isPackaged ? path.join(process.resourcesPath, ...p) : path.join(app.getAppPath(), 'resources', ...p))
@@ -44,7 +45,12 @@ export async function renderVideo(comp: 'doc' | 'short', props: object, out: str
   const { makeCancelSignal } = await import('@remotion/renderer')
   const cs = makeCancelSignal()
   cancelFn = cs.cancel
-  if (signal) signal.cancel = (): void => cancelFn?.()
+  let cancelled = false
+  if (signal)
+    signal.cancel = (): void => {
+      cancelled = true
+      cancelFn?.()
+    }
   try {
     await renderMedia({
       serveUrl, composition, codec: 'h264', outputLocation: tmp, inputProps: props as Record<string, unknown>,
@@ -55,7 +61,10 @@ export async function renderVideo(comp: 'doc' | 'short', props: object, out: str
   } catch (e) {
     // A stopped or failed render leaves no half-written video behind.
     fs.promises.unlink(tmp).catch(() => {})
-    throw e
+    if (cancelled) throw e
+    // Remotion's own message is technical English (ffmpeg, browser tabs): say what to do, keep the reason for support.
+    const why = String((e as Error)?.message ?? e).replace(/\s+/g, ' ').slice(0, 200)
+    throw new FriendlyError(`The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. (${why})`)
   }
   fs.renameSync(tmp, out)
 }

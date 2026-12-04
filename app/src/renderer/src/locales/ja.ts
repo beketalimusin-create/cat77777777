@@ -472,6 +472,7 @@ const ja: Locale = {
     'Are updates paid?': 'アップデートは有料ですか?',
     'No. The app downloads updates itself and installs them when you close it.': 'いいえ。アプリが自分でアップデートをダウンロードし、閉じたときにインストールします。',
     'The voice files on this computer were damaged and have been removed. Press Retry to download the voice again.': 'このパソコンの音声ファイルが壊れていたため削除しました。「再試行」を押すと音声をもう一度ダウンロードします。',
+    'The video could not be rendered. Press Retry. If it fails again, close other programs: rendering needs a lot of memory. ({e})': '動画を書き出せませんでした。「再試行」を押してください。それでも失敗する場合は、ほかのプログラムを閉じてください。書き出しには多くのメモリが必要です。({e})',
   },
 }
 export default ja
