@@ -1,6 +1,7 @@
 // Builds dist/<lang>/index.html from src/index.html and i18n/strings.json, copies the shared files.
 // Run: node build.mjs   Then publish: node deploy.mjs (SFTP to thesmartestcat.com; the copy on smartest-cat.pages.dev: npx.cmd wrangler pages deploy dist --project-name smartest-cat)
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 
 const LINKS = {
   // the site's own address for the preview image and language links (Namecheap hosting, SSL.com certificate)
@@ -21,6 +22,10 @@ const cats = readFileSync('src/assets/cats/cats.json', 'utf8').trim()
 const js = readFileSync('src/site.js', 'utf8')
 if (!js.includes('/*CATS*/{}')) throw new Error('site.js: cat layer marker missing')
 writeFileSync('dist/site.js', js.replace('/*CATS*/{}', cats))
+// the hosting keeps site.css and site.js in browser caches for a week: their links carry a content hash, so a
+// changed file is always fetched again
+const ver = (f) => createHash('sha256').update(readFileSync('dist/' + f)).digest('hex').slice(0, 10)
+const bust = (html) => html.replace('href="/site.css"', `href="/site.css?v=${ver('site.css')}"`).replace('src="/site.js"', `src="/site.js?v=${ver('site.js')}"`)
 
 const langs = Object.keys(strings)
 for (const lang of langs) {
@@ -29,8 +34,10 @@ for (const lang of langs) {
   const html = tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in t ? esc(t[k]) : (missing.add(k), '')))
   if (missing.size) throw new Error(`${lang}: missing ${[...missing].join(', ')}`)
   mkdirSync('dist/' + lang, { recursive: true })
-  writeFileSync(`dist/${lang}/index.html`, html)
-  if (lang === langs[0]) writeFileSync('dist/index.html', html) // the root shows the first language until translations exist
+  const page = bust(html)
+  if (!page.includes('/site.css?v=') || !page.includes('/site.js?v=')) throw new Error('site.css / site.js links not found for the version stamp')
+  writeFileSync(`dist/${lang}/index.html`, page)
+  if (lang === langs[0]) writeFileSync('dist/index.html', page) // the root shows the first language until translations exist
 }
 // search engines: everything open, the sitemap lists each language page with its alternates
 const day = new Date().toISOString().slice(0, 10)
@@ -40,7 +47,8 @@ writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urls
 writeFileSync('dist/_headers', '/assets/*\n  Cache-Control: public, max-age=604800\n/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n')
 // the same cache rules for the Namecheap (LiteSpeed/Apache) hosting; _headers is Cloudflare-only
 const htCache = (age, extra = '') => `<IfModule mod_headers.c>\nHeader set Cache-Control "public, max-age=${age}${extra}"\n</IfModule>\n`
-writeFileSync('dist/.htaccess', 'DirectoryIndex index.html\nOptions -Indexes\nAddType font/woff2 .woff2\nAddType image/webp .webp\nAddType video/mp4 .mp4\n')
+writeFileSync('dist/.htaccess', 'DirectoryIndex index.html\nOptions -Indexes\nAddType font/woff2 .woff2\nAddType image/webp .webp\nAddType video/mp4 .mp4\n' +
+  '<IfModule mod_headers.c>\n<FilesMatch "\\.html$">\nHeader set Cache-Control "no-cache"\n</FilesMatch>\n</IfModule>\n')
 writeFileSync('dist/assets/.htaccess', htCache(604800))
 writeFileSync('dist/vendor/.htaccess', htCache(31536000, ', immutable'))
 console.log('built', langs.join(', '))
