@@ -1,6 +1,6 @@
 {
   "name": "the-smartest-cat-ai",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "A visual office of AI agents that research, write, narrate and render documentary videos for YouTube.",
   "main": "./out/main/index.js",
   "author": "The Smartest Cat AI",
