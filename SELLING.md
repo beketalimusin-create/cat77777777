@@ -75,16 +75,17 @@ npm run build:win
 Программа сама проверяет папку обновлений через 8 секунд после запуска и потом каждые 3 часа, скачивает новую версию в фоне и ставит её при закрытии программы (или сразу, кнопкой «Restart to update»). В Настройках → Licence есть кнопка «Check for updates».
 
 - Папка обновлений: бакет R2 `smartest-cat-releases`, его раздаёт сервер лицензий. Адрес в программе: `https://smartest-cat-license.thesmartestcat.workers.dev/updates`.
-- Ссылка на скачивание для покупателей (её ставить в Whop): `https://smartest-cat-license.thesmartestcat.workers.dev/download`. Она всегда ведёт на самый новый установщик.
+- Ссылка на скачивание для покупателей (на лендинге и на странице ключа в покупке Whop): `https://smartest-cat-license.thesmartestcat.workers.dev/download`. Она ведёт на архив самой новой версии (установщик и инструкция). Если архив этой версии не загружен, ссылка отдаёт просто установщик.
 
 Как выпустить обновление:
 
-1. Поднимите версию в `app\package.json` (например, `"version": "1.0.1"`) и соберите: `npm run build:win`.
-2. Загрузите три файла из `app\dist` в таком порядке (последним `latest.yml`, чтобы программы не увидели версию раньше, чем загрузится установщик):
+1. Поднимите версию в `app\package.json` (например, `"version": "1.0.1"`) и соберите: `npm run build:zip`. Это собирает установщик и потом делает архив для покупателей `dist\SmartestCatAI-1.0.1.zip`: внутри установщик и инструкция «How to install (read me first).pdf» (её текст в `app\release\install-guide.html`, на английском).
+2. Загрузите четыре файла из `app\dist` в таком порядке (последним `latest.yml`, чтобы программы не увидели версию раньше, чем загрузится установщик):
    ```
    cd C:\AgentStudio\license-server
    npx.cmd wrangler r2 object put smartest-cat-releases/SmartestCatAI-Setup-1.0.1.exe.blockmap --file ..\app\dist\SmartestCatAI-Setup-1.0.1.exe.blockmap --remote
    npx.cmd wrangler r2 object put smartest-cat-releases/SmartestCatAI-Setup-1.0.1.exe --file ..\app\dist\SmartestCatAI-Setup-1.0.1.exe --remote
+   npx.cmd wrangler r2 object put smartest-cat-releases/SmartestCatAI-1.0.1.zip --file ..\app\dist\SmartestCatAI-1.0.1.zip --remote
    npx.cmd wrangler r2 object put smartest-cat-releases/latest.yml --file ..\app\dist\latest.yml --content-type text/yaml --remote
    ```
 3. Старые установщики можно удалить из бакета через несколько дней.

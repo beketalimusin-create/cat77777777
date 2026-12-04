@@ -85,7 +85,7 @@
     "s1_t": "Pay on Whop",
     "s1_p": "By card. Your key appears right away in your purchase, under “Your licence key”.",
     "s2_t": "Download the app",
-    "s2_p": "Open your purchase on a Windows computer and download the installer. If Windows shows “Windows protected your PC”, click “More info”, then “Run anyway”.",
+    "s2_p": "Open your purchase on a Windows computer and download the ZIP. Inside are the installer and a short install guide. If Windows shows “Windows protected your PC”, click “More info”, then “Run anyway”.",
     "s3_t": "Paste the key and give a topic",
     "s3_p": "Settings, Licence section. From there the cats take over.",
     "faq_h": "Questions",
@@ -129,7 +129,9 @@
     "q8": "There are free AI video tools on GitHub. Why pay $98?",
     "a8": "Free tools like these are made for programmers: you install Python or Node.js and FFmpeg yourself, edit config files and often set up a Google Cloud project. If that suits you, try them. The Smartest Cat AI is a normal Windows installer: paste one OpenRouter key and type a topic. You make your first video free before you pay, and updates install themselves.",
     "q9": "What if something breaks?",
-    "a9": "Open Help in the app. Maya, the producer cat, answers from the built-in guide using your own AI key, and one button sends a message to the developer. If a step fails, the app can send an error report: the error, app version, Windows version and the last lines of its log. No API keys, topics, scripts or files. It asks you first, and you can turn reports off in Settings."
+    "a9": "Open Help in the app. Maya, the producer cat, answers from the built-in guide using your own AI key, and one button sends a message to the developer. If a step fails, the app can send an error report: the error, app version, Windows version and the last lines of its log. No API keys, topics, scripts or files. It asks you first, and you can turn reports off in Settings.",
+    "q10": "Why does Windows say “Windows protected your PC”?",
+    "a10": "That window is Microsoft Defender SmartScreen. It shows up for new apps Windows doesn’t recognize yet, usually because the installer has no paid code-signing certificate, which most independent developers don’t have. It isn’t a virus warning, and your antivirus still checks the file as usual. Click “More info”, then “Run anyway”. The guide in the ZIP shows both clicks with pictures."
   },
   "ru": {
     "lang": "ru",
@@ -217,7 +219,7 @@
     "s1_t": "Оплатите на Whop",
     "s1_p": "Оплата картой. Ключ сразу появится в покупке, в разделе «Your licence key».",
     "s2_t": "Скачайте программу",
-    "s2_p": "Откройте покупку на компьютере с Windows и скачайте установщик. Если Windows напишет «Неизвестный издатель», нажмите «Подробнее» и «Выполнить в любом случае».",
+    "s2_p": "Откройте покупку на компьютере с Windows и скачайте ZIP-архив. Внутри установщик и короткая инструкция. Если Windows покажет «Система Windows защитила ваш компьютер», нажмите «Подробнее», затем «Выполнить в любом случае».",
     "s3_t": "Вставьте ключ и дайте тему",
     "s3_p": "Настройки, раздел «Лицензия». Дальше коты работают сами.",
     "faq_h": "Вопросы",
@@ -261,6 +263,8 @@
     "q8": "На GitHub есть бесплатные программы для ИИ-видео. Зачем платить $98?",
     "a8": "Бесплатные программы с GitHub сделаны для программистов: Python или Node.js и FFmpeg вы ставите сами, правите файлы настроек и часто настраиваете проект в Google Cloud. Если вам это подходит, попробуйте их. The Smartest Cat AI ставится обычным установщиком Windows: вставляете один ключ OpenRouter и пишете тему. Первое видео вы делаете бесплатно до покупки, а обновления ставятся сами.",
     "q9": "А если что-то сломается?",
-    "a9": "Откройте «Помощь» в приложении. Кошка-продюсер Майя отвечает по встроенному руководству через ваш ключ ИИ, а одна кнопка отправляет сообщение разработчику. Если этап упал, приложение может отправить отчёт об ошибке: саму ошибку, версию приложения и Windows и последние строки журнала. Без ключей API, тем, сценариев и файлов. Сначала оно спрашивает, а в настройках отчёты можно выключить."
+    "a9": "Откройте «Помощь» в приложении. Кошка-продюсер Майя отвечает по встроенному руководству через ваш ключ ИИ, а одна кнопка отправляет сообщение разработчику. Если этап упал, приложение может отправить отчёт об ошибке: саму ошибку, версию приложения и Windows и последние строки журнала. Без ключей API, тем, сценариев и файлов. Сначала оно спрашивает, а в настройках отчёты можно выключить.",
+    "q10": "Почему Windows пишет «Система Windows защитила ваш компьютер»?",
+    "a10": "Это окно Microsoft Defender SmartScreen. Оно появляется у новых программ, которые Windows ещё не знает, обычно потому что у установщика нет платного сертификата подписи кода, а у большинства независимых разработчиков его нет. Это не сообщение о вирусе, и антивирус всё равно проверяет файл как обычно. Нажмите «Подробнее», затем «Выполнить в любом случае». Инструкция в архиве показывает оба нажатия на картинках."
   }
 }

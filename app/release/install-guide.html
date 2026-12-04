@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How to install The Smartest Cat AI</title>
+<style>
+@font-face { font-family: 'Dela Gothic One'; src: url(fonts/DelaGothicOne-400-latin.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Onest'; src: url(fonts/Onest-400-latin.woff2) format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Onest'; src: url(fonts/Onest-500-latin.woff2) format('woff2'); font-weight: 500; }
+@font-face { font-family: 'Onest'; src: url(fonts/Onest-700-latin.woff2) format('woff2'); font-weight: 700; }
+@page { size: A4; margin: 0; }
+:root {
+  --night: #0a0d16; --ink: #ece7de; --lamp: #ff7a4d; --lamp-hi: #ffbd72;
+  --paper: #f6f1e7; --paper-2: #ebe2cf; --paper-ink: #211d18; --muted: #5e564b; --pen: #b8321f;
+  --win: #0063b1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--paper-ink); font: 400 10.6pt/1.5 'Onest', 'Segoe UI', sans-serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; min-height: 297mm; padding: 15mm 17mm 14mm; page-break-after: always; position: relative; }
+.page:last-child { page-break-after: auto; }
+h1, h2 { font-family: 'Dela Gothic One', 'Arial Black', sans-serif; font-weight: 400; letter-spacing: -.01em; margin: 0; }
+h1 { font-size: 19pt; line-height: 1.1; }
+h2 { font-size: 13.5pt; margin: 0 0 2.2mm; }
+p { margin: 0 0 2.4mm; }
+b { font-weight: 700; }
+.top { display: flex; align-items: center; gap: 5mm; background: var(--night); color: var(--ink); margin: -15mm -17mm 4mm; padding: 7mm 17mm 6mm; }
+.top img { width: 14mm; height: 14mm; border-radius: 4mm; }
+.top .sub { color: #a9b0c2; margin: 1.5mm 0 0; font-size: 10.5pt; }
+.top h1 span { color: var(--lamp); }
+.box { display: flex; gap: 6mm; padding: 2.6mm 0 3.2mm; border-top: 1.2px solid #d8ccb4; break-inside: avoid; }
+.box:first-of-type { border-top: 0; }
+.n { flex: 0 0 9mm; height: 9mm; border-radius: 50%; background: var(--lamp); color: #1c0f08; font: 700 13pt/9mm 'Onest', sans-serif; text-align: center; }
+.body { flex: 1; min-width: 0; }
+.files { margin: 1mm 0 1.6mm; padding: 0; list-style: none; display: flex; gap: 2mm; }
+.files li { flex: 1; padding: 1.4mm 3mm; background: #fff; border: 1px solid #ddd2bd; border-radius: 2mm; font-size: 9.4pt; }
+.files code, code { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 9.6pt; background: var(--paper-2); padding: .2mm 1.2mm; border-radius: 1mm; }
+.files li code { background: none; padding: 0; font-weight: 700; }
+.note { font-size: 9.6pt; color: var(--muted); }
+.shots { display: flex; gap: 4mm; margin: 2.5mm 0 1mm; }
+.shot { flex: 1; }
+.cap { font-size: 9pt; color: var(--muted); margin-top: 1.2mm; }
+.cap b { color: var(--paper-ink); }
+/* Recreated Windows SmartScreen window (English Windows) */
+.ss { background: var(--win); color: #fff; font-family: 'Segoe UI', 'Onest', sans-serif; height: 47mm; padding: 4.5mm 5mm 0; position: relative; border-radius: 1mm; }
+.ss .x { position: absolute; right: 3mm; top: 1.5mm; font-size: 11pt; opacity: .9; }
+.ss .t { font-weight: 300; font-size: 14.5pt; line-height: 1.15; margin-bottom: 2.6mm; }
+.ss .m { font-size: 7.6pt; line-height: 1.45; margin: 0 0 2.2mm; }
+.ss .more { font-size: 7.6pt; text-decoration: underline; display: inline-block; position: relative; }
+.ss .meta { font-size: 7.6pt; line-height: 1.6; }
+.ss .meta span { display: inline-block; width: 14mm; }
+.ss .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 11mm; background: rgba(0, 0, 0, .14); display: flex; justify-content: flex-end; align-items: center; gap: 2mm; padding: 0 4mm; }
+.ss .btn { border: 1.5px solid rgba(255, 255, 255, .85); font-size: 7.6pt; padding: 1mm 4mm; min-width: 20mm; text-align: center; position: relative; }
+.ring { outline: 2.2px solid var(--lamp-hi); outline-offset: 1.2mm; border-radius: 1mm; }
+.tag { position: absolute; background: var(--lamp); color: #1c0f08; font: 700 7.6pt/1 'Onest', sans-serif; padding: 1.2mm 2mm; border-radius: 3mm; white-space: nowrap; }
+.why { background: var(--night); color: var(--ink); border-radius: 3mm; padding: 4mm 6mm 2.5mm; margin: 1mm 0 0; font-size: 9.9pt; line-height: 1.45; break-inside: avoid; }
+.why h2 { color: var(--lamp-hi); }
+.why p { color: #d9d4ca; }
+.why b { color: #fff; }
+.why ul { margin: 0 0 2mm; padding-left: 5mm; color: #d9d4ca; }
+.why li { margin-bottom: 1mm; }
+.cols { display: flex; gap: 6mm; }
+.cols > div { flex: 1; }
+.foot { position: absolute; left: 17mm; right: 17mm; bottom: 9mm; font-size: 8.6pt; color: var(--muted); display: flex; justify-content: space-between; border-top: 1px solid #d8ccb4; padding-top: 2.5mm; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <div class="top">
+    <img src="icon.png" alt="">
+    <div>
+      <h1>How to install <span>The Smartest Cat AI</span></h1>
+      <p class="sub">Version {{VERSION}} · Windows 10 or 11, 64-bit · takes about 3 minutes</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">1</div>
+    <div class="body">
+      <h2>Unzip the folder</h2>
+      <p>Right-click the ZIP file you downloaded and choose <b>Extract All</b>, then <b>Extract</b>. A normal folder opens with two files:</p>
+      <ul class="files">
+        <li><code>SmartestCatAI-Setup-{{VERSION}}.exe</code>: the installer</li>
+        <li><code>How to install (read me first).pdf</code>: this guide</li>
+      </ul>
+      <p class="note">Run the installer from the extracted folder, not from inside the ZIP window.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">2</div>
+    <div class="body">
+      <h2>Double-click the installer: a blue window is expected</h2>
+      <p>Windows shows <b>“Windows protected your PC”</b>. The app is fine and nothing is wrong with your computer. Make two clicks (drawing below; your Windows may look slightly different):</p>
+      <div class="shots">
+        <div class="shot">
+          <div class="ss">
+            <div class="x">✕</div>
+            <div class="t">Windows protected your PC</div>
+            <p class="m">Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+            <span class="more ring">More info</span>
+            <span class="tag" style="left: 23mm; top: 27.2mm">① Click here</span>
+            <div class="bar"><span class="btn">Don't run</span></div>
+          </div>
+          <p class="cap"><b>Click “More info”.</b> It's the small underlined text. “Don't run” would close the installer.</p>
+        </div>
+        <div class="shot">
+          <div class="ss">
+            <div class="x">✕</div>
+            <div class="t">Windows protected your PC</div>
+            <p class="m">Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+            <div class="meta"><span>App:</span>SmartestCatAI-Setup-{{VERSION}}.exe<br><span>Publisher:</span>Unknown publisher</div>
+            <span class="tag" style="left: 3mm; bottom: 3.6mm">② Click here</span>
+            <div class="bar"><span class="btn ring">Run anyway</span><span class="btn">Don't run</span></div>
+          </div>
+          <p class="cap"><b>Click “Run anyway”.</b> This button appears only after “More info”. Check that the app name matches your installer.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="why">
+    <h2>Why does Windows show this, and why is it safe to click “More info”?</h2>
+    <p>That blue window is <b>Microsoft Defender SmartScreen</b>. It does not mean a virus was found. It means <b>Windows doesn't recognize this app yet</b>.</p>
+    <ul>
+      <li>SmartScreen warns about any new program that hasn't been downloaded by many people yet, or that has no paid <b>code-signing certificate</b>. A certificate costs a few hundred dollars a year plus a company check, so big companies have one and most independent developers don't.</li>
+      <li>The Smartest Cat AI is made by an independent developer, and its installer isn't signed yet. That's why the window says <b>“Unknown publisher”</b>. The warning gets rarer as more people install the app.</li>
+      <li>SmartScreen is separate from your antivirus. Your antivirus still checks the installer as usual. To check it yourself, right-click the installer and choose <b>Scan with Microsoft Defender</b> (on Windows 11, first click <b>Show more options</b>).</li>
+      <li>Only download the app from <b>thesmartestcat.com</b> or from your purchase on Whop. If you got the file anywhere else, don't run it.</li>
+    </ul>
+  </div>
+
+  <div class="foot"><span>The Smartest Cat AI · thesmartestcat.com</span><span>Page 1 of 2</span></div>
+</section>
+
+<section class="page">
+  <div class="box">
+    <div class="n">3</div>
+    <div class="body">
+      <h2>Go through the installer</h2>
+      <p>Accept the licence agreement, keep <b>Only for me</b> selected, keep the suggested folder and click <b>Install</b>. When it finishes, leave <b>Run The Smartest Cat AI</b> ticked and click <b>Finish</b>. A desktop shortcut is added too.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">4</div>
+    <div class="body">
+      <h2>Activate your licence, or try it free</h2>
+      <div class="cols">
+        <div>
+          <p><b>If you bought a licence:</b></p>
+          <p>Open your purchase on Whop and go to the <b>Your licence key</b> section. Click <b>Copy</b>. In the app, paste the key on the <b>Activate your licence</b> screen and click <b>Activate</b>. You can also do this later in <b>Settings → Licence</b>.</p>
+          <p class="note">One key works on one computer at a time. Moving to a new computer? Click <b>Reset activation</b> in the same Whop section, then paste the key on the new computer.</p>
+        </div>
+        <div>
+          <p><b>If you're trying it first:</b></p>
+          <p>Click <b>Try free: 1 video</b>. You can make one video up to 3 minutes long. It has a small watermark. Paste a key later and the limits and the watermark go away.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">5</div>
+    <div class="body">
+      <h2>Connect an AI provider</h2>
+      <p>The app asks for a key from an AI provider. <b>OpenRouter</b> is recommended. The app shows where to get the key and what each option costs. Paste it, give the team a topic and click <b>Create my first video</b>.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">?</div>
+    <div class="body">
+      <h2>If your browser warns about the download</h2>
+      <p>Some browsers warn about files they rarely see, for the same reason as the blue window.</p>
+      <p><b>Microsoft Edge</b> (“isn't commonly downloaded”): point at the download, click <b>…</b> (More actions) → <b>Keep</b> → <b>Show more</b> → <b>Keep anyway</b>.</p>
+      <p><b>Google Chrome</b> (“suspicious” or “uncommon download”): click <b>Keep</b> or <b>Download anyway</b> in the downloads list.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">↻</div>
+    <div class="body">
+      <h2>Updates install themselves</h2>
+      <p>You only install once. The app checks for new versions, downloads them in the background and installs them when you close it. Updates are free.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="n">✉</div>
+    <div class="body">
+      <h2>Need help?</h2>
+      <p>In the app, open <b>Help</b>. You can ask the assistant or click <b>Write to the developer</b>, and the message comes straight to me. Questions and answers are also on <b>thesmartestcat.com</b>.</p>
+    </div>
+  </div>
+
+  <div class="foot"><span>The Smartest Cat AI · thesmartestcat.com</span><span>Page 2 of 2</span></div>
+</section>
+
+</body>
+</html>

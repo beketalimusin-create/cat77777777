@@ -1,7 +1,7 @@
 // node --test license-server/   (pure functions of lib.js: licence keys, the Whop user token, the key page)
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { makeKey, parseKey, verifyUserToken, resetAllowed, keyPage, fingerprint, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES } from './lib.js'
+import { makeKey, parseKey, verifyUserToken, resetAllowed, keyPage, fingerprint, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES, downloadFiles } from './lib.js'
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url')
 const APP = 'app_O0jVfizuIWsPBy'
@@ -103,4 +103,16 @@ test('issue text', () => {
   assert.doesNotMatch(telegramText(r, ''), /github/)
   assert.match(telegramText({ ...r, kind: 'message', message: 'Help\nmore', email: 'a@b.co' }, 'https://github.com/x/1'), /a@b\.co[\s\S]*https:\/\/github\.com\/x\/1/)
   assert.ok(telegramText({ ...r, kind: 'message', message: 'x'.repeat(5000) }, '').length <= 1000)
+})
+test('download: the buyers get the ZIP (installer + guide), the bare installer only when no ZIP was uploaded', () => {
+  const yml = 'version: 1.0.5\nfiles:\n  - url: SmartestCatAI-Setup-1.0.5.exe\npath: SmartestCatAI-Setup-1.0.5.exe\nsha512: x\n'
+  assert.deepEqual(downloadFiles(yml), ['SmartestCatAI-1.0.5.zip', 'SmartestCatAI-Setup-1.0.5.exe'])
+  assert.deepEqual(downloadFiles('path: SmartestCatAI-Setup-2.0.0.exe\n'), ['SmartestCatAI-Setup-2.0.0.exe'], 'no version line: installer only')
+  assert.deepEqual(downloadFiles('version: 1.0.5; rm\npath: a.exe\n'), ['a.exe'], 'a strange version is never turned into a file name')
+  assert.deepEqual(downloadFiles(''), [])
+})
+test('key page: the download is a ZIP with the guide', () => {
+  const p = keyPage({ kind: 'key', key: 'K', bound: false })
+  assert.match(p, /Download the app for Windows \(ZIP\)/)
+  assert.match(p, /How to install/)
 })

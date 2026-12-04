@@ -9,7 +9,7 @@
 const VALID = ['active', 'trialing', 'completed']
 const API = 'https://api.whop.com/api/v1'
 
-import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES } from './lib.js'
+import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES, downloadFiles } from './lib.js'
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -17,7 +17,8 @@ const productOf = (m) => (m && (m.product_id || (m.product && m.product.id))) ||
 
 // Releases (R2 bucket bound as RELEASES): the app's auto-update folder and the buyers' download link.
 //   GET /updates/<file>  latest.yml, SmartestCatAI-Setup-x.y.z.exe and its .blockmap (updateUrl = .../updates)
-//   GET /download        the newest installer named in latest.yml (the link to put on Whop)
+//   GET /download        the newest SmartestCatAI-<version>.zip (installer + install guide), else the bare installer
+//                        named in latest.yml (the link on the landing and in the Whop purchase)
 // Upload a release: npx wrangler r2 object put smartest-cat-releases/<file> --file dist/<file> --remote
 const FILE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/
 
@@ -34,7 +35,8 @@ async function serveRelease(req, env, name) {
   h.set('ETag', obj.httpEtag)
   h.set('Accept-Ranges', 'bytes')
   if (name.endsWith('.yml')) h.set('Cache-Control', 'no-cache')
-  if (name.endsWith('.exe')) h.set('Content-Disposition', `attachment; filename="${name}"`)
+  if (name.endsWith('.exe') || name.endsWith('.zip')) h.set('Content-Disposition', `attachment; filename="${name}"`)
+  if (name.endsWith('.zip')) h.set('Content-Type', 'application/zip')
   if (req.method === 'HEAD') {
     h.set('Content-Length', String(obj.size))
     return new Response(null, { headers: h })
@@ -223,7 +225,8 @@ export default {
       if (url.pathname.startsWith('/updates/')) return serveRelease(req, env, decodeURIComponent(url.pathname.slice(9)))
       if (url.pathname === '/download') {
         const yml = env.RELEASES && (await env.RELEASES.get('latest.yml'))
-        const file = yml && ((await yml.text()).match(/^path:\s*(\S+)/m) || [])[1]
+        let file = null
+        for (const f of downloadFiles(yml ? await yml.text() : '')) if (await env.RELEASES.head(f)) { file = f; break }
         return file ? Response.redirect(`${url.origin}/updates/${encodeURIComponent(file)}`, 302) : json({ error: 'no release yet' }, 404)
       }
     }

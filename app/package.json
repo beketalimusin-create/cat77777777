@@ -22,7 +22,8 @@
     "video:bundle": "remotion bundle video/src/index.ts --out-dir resources/video --public-dir video/public --log=error",
     "release:prepare": "node scripts/prepare-release.mjs",
     "build:store": "node scripts/build-store.mjs",
-    "test": "node scripts/test-text.mjs"
+    "test": "node scripts/test-text.mjs",
+    "build:zip": "npm run build:win && node scripts/make-zip.mjs"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",

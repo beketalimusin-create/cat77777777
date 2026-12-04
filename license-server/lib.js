@@ -96,6 +96,15 @@ function shell(body) {
 <title>Your licence key</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`
 }
 
+// /download: what to hand the buyer, best first. The ZIP (installer + "How to install" PDF, made by
+// app/scripts/make-zip.mjs) is named after latest.yml's version; the bare installer is the fallback.
+export function downloadFiles(yml) {
+  const text = String(yml || '')
+  const exe = (text.match(/^path:\s*(\S+)/m) || [])[1]
+  const version = (text.match(/^version:\s*(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\s*$/m) || [])[1]
+  return [version && `SmartestCatAI-${version}.zip`, exe].filter(Boolean)
+}
+
 export function keyPage(state) {
   if (state.kind === 'no_token') {
     return shell(`<h1>Your licence key</h1><p>Open this section from your purchase on Whop to see your licence key.</p>`)
@@ -112,11 +121,12 @@ export function keyPage(state) {
     : ''
   return shell(`<h1>Your licence key</h1>${done}
 <div class="key"><code id="k">${key}</code><button class="btn acc" type="button" id="copy">Copy</button></div>
-<p><a class="btn ghost" href="https://smartest-cat-license.thesmartestcat.workers.dev/download" target="_blank" rel="noopener">Download the app for Windows</a></p>
-<ol><li>Download and run the installer.</li><li>Open The Smartest Cat AI and paste this key when it asks for a licence.</li>
+<p><a class="btn ghost" href="https://smartest-cat-license.thesmartestcat.workers.dev/download" target="_blank" rel="noopener">Download the app for Windows (ZIP)</a></p>
+<ol><li>Download the ZIP, right-click it and choose Extract All. Inside are the installer and a short guide, How to install (read me first).pdf.</li>
+<li>Run the installer.</li><li>Open The Smartest Cat AI and paste this key when it asks for a licence.</li>
 <li>The key works on one computer at a time.</li></ol>
 ${reset}
-<p class="note">Windows may say "Windows protected your PC" (unknown publisher). Click <b>More info</b>, then <b>Run anyway</b>.</p>
+<p class="note">Windows may say "Windows protected your PC" (unknown publisher). This is not a virus warning: the installer is new and not signed yet, so Windows doesn't recognize it. Click <b>More info</b>, then <b>Run anyway</b>. The guide in the ZIP explains it with pictures.</p>
 <script>document.getElementById('copy').onclick=function(){var b=this,k=document.getElementById('k');var sel=function(){var r=document.createRange();r.selectNodeContents(k);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Press Ctrl+C'};try{navigator.clipboard.writeText(k.textContent).then(function(){b.textContent='Copied'},sel)}catch(e){sel()}}</script>`)
 }
 
