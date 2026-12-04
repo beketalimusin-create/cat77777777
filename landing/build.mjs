@@ -1,5 +1,5 @@
 // Builds dist/<lang>/index.html from src/index.html and i18n/strings.json, copies the shared files.
-// Run: node build.mjs   Then publish: npx.cmd wrangler pages deploy dist --project-name smartest-cat
+// Run: node build.mjs   Then publish: node deploy.mjs (SFTP to thesmartestcat.com; the copy on smartest-cat.pages.dev: npx.cmd wrangler pages deploy dist --project-name smartest-cat)
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs'
 
 const LINKS = {

@@ -27,3 +27,4 @@ scratch/catrig/*
 !scratch/catrig/*.py
 !scratch/catrig/*.sh
 !scratch/catrig/office_bg.png
+landing/.deployed.json
