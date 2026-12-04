@@ -260,7 +260,7 @@
 </section>
 
 <!-- Price: what the same work costs other ways -->
-<section class="price" aria-labelledby="price-h">
+<section class="price" id="price" aria-labelledby="price-h">
   <div class="price-head">
     <h2 class="h2" id="price-h">{{price_h}}</h2>
     <p class="sub">{{price_sub}}</p>
@@ -312,7 +312,7 @@
 </section>
 
 <!-- How to buy -->
-<section class="start" aria-labelledby="start-h">
+<section class="start" id="start" aria-labelledby="start-h">
   <h2 class="h2" id="start-h">{{start_h}}</h2>
   <ol class="steps">
     <li><h3>{{s1_t}}</h3><p>{{s1_p}}</p></li>
@@ -321,7 +321,7 @@
   </ol>
 </section>
 
-<section class="faq" aria-labelledby="faq-h">
+<section class="faq" id="faq" aria-labelledby="faq-h">
   <h2 class="h2" id="faq-h">{{faq_h}}</h2>
   <div class="qa">
     <details><summary>{{q1}}</summary><p>{{a1}}</p></details>
@@ -351,7 +351,49 @@
 </section>
 
 </main>
-<footer class="foot"><p>{{foot}}</p><p class="credit">{{music_credit}} <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a></p></footer>
+<footer class="foot">
+  <div class="foot-top">
+    <div class="foot-brand">
+      <a class="brand" href="#top" aria-label="The Smartest Cat AI">
+        <img src="/assets/cats/producer/portrait.webp" alt="" width="36" height="36" loading="lazy"><span>The Smartest Cat AI</span>
+      </a>
+      <p>{{f_tag}}</p>
+      <p class="foot-facts">{{f_facts}}</p>
+    </div>
+    <nav class="foot-cols" aria-label="{{f_nav}}">
+      <div>
+        <h2>{{f_product}}</h2>
+        <ul>
+          <li><a href="#conveyor">{{f_how}}</a></li>
+          <li><a href="#app">{{f_app}}</a></li>
+          <li><a href="#price">{{f_price}}</a></li>
+          <li><a href="#faq">{{f_faq}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{f_get}}</h2>
+        <ul>
+          <li><a href="{{buy_url}}" data-buy>{{buy}}</a></li>
+          <li><a href="{{trial_url}}" data-trial data-copied="{{f_copied}}">{{f_free}}</a></li>
+          <li><a href="/assets/how-to-install.pdf" target="_blank" rel="noopener">{{f_install}}</a></li>
+          <li><a href="#start">{{f_steps}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>{{f_help}}</h2>
+        <ul>
+          <li><a href="mailto:support@thesmartestcat.com">support@thesmartestcat.com</a></li>
+          <li><span>{{f_inapp}}</span></li>
+        </ul>
+        <p class="foot-lang" aria-label="{{f_lang}}"><a href="/en/" hreflang="en" lang="en">English</a><a href="/ru/" hreflang="ru" lang="ru">Русский</a></p>
+      </div>
+    </nav>
+  </div>
+  <div class="foot-base">
+    <p>© 2026 The Smartest Cat AI. {{f_whop}}</p>
+    <p class="credit">{{music_credit}} <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener" target="_blank">CC BY 4.0</a></p>
+  </div>
+</footer>
 
 <!-- phone: the buy button stays at hand once the first screen is gone -->
 <div class="buybar" data-buybar>

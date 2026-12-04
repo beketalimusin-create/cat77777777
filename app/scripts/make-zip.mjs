@@ -46,4 +46,7 @@ const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.
 execFileSync(tar, ['-a', '-c', '-f', zip, '--options', 'zip:compression=store', '-C', dist, exe, '-C', stage, guide], { stdio: 'inherit' })
 const list = execFileSync(tar, ['-t', '-f', zip], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean).sort()
 if (JSON.stringify(list) !== JSON.stringify([guide, exe].sort())) throw new Error('Unexpected ZIP contents: ' + list.join(', '))
+// the same guide is linked from the landing footer (publish with landing/build.mjs + deploy.mjs)
+const site = path.join(root, '..', 'landing', 'src', 'assets')
+if (fs.existsSync(site)) fs.copyFileSync(pdf, path.join(site, 'how-to-install.pdf'))
 console.log(`${path.relative(root, zip)}  ${(fs.statSync(zip).size / 1e6).toFixed(1)} MB  (${list.join(' + ')})`)
