@@ -147,7 +147,16 @@
     "f_help": "Help",
     "f_inapp": "In the app: Help, then Write to the developer",
     "f_lang": "Language",
-    "f_whop": "Payments and licence keys by Whop."
+    "f_whop": "Payments and licence keys by Whop.",
+    "pay_sub": "$98 once · licence for one computer · updates included",
+    "pay_close": "Close",
+    "pay_wait": "Loading the secure checkout…",
+    "pay_done_h": "Payment done. Thank you!",
+    "pay_done_p": "On a Windows computer, sign in to whop.com with the email you just used and open your purchase: the licence key and the download are under “Your licence key”.",
+    "pay_note": "Payment is handled by Whop. Your card details go to Whop, not to us.",
+    "pay_open": "Checkout not loading? Open it on Whop",
+    "pay_ok": "Payment done. Sign in to whop.com with the same email: your licence key is in your purchase.",
+    "pay_fail": "The payment didn’t go through. Press Buy to try again."
   },
   "ru": {
     "lang": "ru",
@@ -297,6 +306,15 @@
     "f_help": "Помощь",
     "f_inapp": "В программе: «Помощь», затем «Написать разработчику»",
     "f_lang": "Язык",
-    "f_whop": "Оплата и ключи лицензий через Whop."
+    "f_whop": "Оплата и ключи лицензий через Whop.",
+    "pay_sub": "$98 один раз · лицензия на один компьютер · обновления бесплатно",
+    "pay_close": "Закрыть",
+    "pay_wait": "Загружаю защищённую оплату…",
+    "pay_done_h": "Оплата прошла. Спасибо!",
+    "pay_done_p": "На компьютере с Windows войдите на whop.com с той же почтой и откройте покупку: ключ лицензии и скачивание в разделе «Your licence key».",
+    "pay_note": "Оплату принимает Whop. Данные карты уходят в Whop, а не нам.",
+    "pay_open": "Окно оплаты не загрузилось? Откройте её на Whop",
+    "pay_ok": "Оплата прошла. Войдите на whop.com с той же почтой: ключ лицензии в вашей покупке.",
+    "pay_fail": "Оплата не прошла. Нажмите «Купить», чтобы попробовать ещё раз."
   }
 }

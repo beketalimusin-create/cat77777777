@@ -11,6 +11,7 @@
 <meta property="og:image" content="{{site}}/assets/{{og}}">
 <meta name="ga" content="{{ga_id}}">
 <meta name="buy-google" content="{{buy_url_google}}">
+<meta name="whop-plan" content="{{whop_plan}}">
 <link rel="alternate" hreflang="en" href="{{site}}/en/">
 <link rel="alternate" hreflang="ru" href="{{site}}/ru/">
 <link rel="alternate" hreflang="x-default" href="{{site}}/en/">
@@ -401,6 +402,26 @@
   <a class="btn btn-buy btn-sm" href="{{buy_url}}" data-buy>{{buy_short}}</a>
 </div>
 <div class="toast" role="status" aria-live="polite"></div>
+
+<!-- Buy: Whop's own checkout (Whop Elements) in a window over the page; the links keep working without it -->
+<dialog class="pay" data-pay aria-labelledby="pay-h" data-lenis-prevent data-ok="{{pay_ok}}" data-fail="{{pay_fail}}">
+  <div class="pay-head">
+    <div>
+      <h2 id="pay-h">The Smartest Cat AI</h2>
+      <p>{{pay_sub}}</p>
+    </div>
+    <button class="pay-x" type="button" data-pay-close aria-label="{{pay_close}}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="pay-body">
+    <div id="whop-checkout"></div>
+    <p class="pay-wait" aria-live="polite">{{pay_wait}}</p>
+  </div>
+  <div class="pay-done" hidden>
+    <h3>{{pay_done_h}}</h3>
+    <p>{{pay_done_p}}</p>
+  </div>
+  <p class="pay-note">{{pay_note}} <a href="{{buy_url}}" target="_blank" rel="noopener">{{pay_open}}</a></p>
+</dialog>
 
 <script src="/vendor/gsap.min.js" defer></script>
 <script src="/vendor/ScrollTrigger.min.js" defer></script>

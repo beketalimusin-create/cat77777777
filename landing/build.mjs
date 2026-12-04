@@ -7,6 +7,7 @@ const LINKS = {
   // the site's own address for the preview image and language links (Namecheap hosting, SSL.com certificate)
   site: process.env.SITE || 'https://thesmartestcat.com',
   buy_url: 'https://whop.com/smartcatalgo-com/the-smartest-cat',
+  whop_plan: 'plan_XnOCU4gI61tGH', // the $98 plan: Buy opens Whop's checkout for it in a window over the page
   trial_url: 'https://smartest-cat-license.thesmartestcat.workers.dev/download',
   ga_id: 'G-9ZEK2QW0HB', // Google Analytics measurement ID (G-XXXXXXX): empty means no analytics at all
   buy_url_google: '', // a Whop tracking link for visitors who came from a Google ad, so Whop shows Google's own sales

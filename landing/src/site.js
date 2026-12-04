@@ -90,6 +90,72 @@
     say(a.dataset.copied)
   }))
 
+  // Buy: Whop's checkout opens in a window over the page. The script loads on the first click only. If it can't load,
+  // the click goes on to the Whop page as before; Ctrl/Cmd-click still opens that page in a new tab.
+  const pay = $('[data-pay]')
+  const PLAN = document.querySelector('meta[name=whop-plan]')?.content
+  let whop = null
+  let mounted = false
+  const loadWhop = () => (whop ||= new Promise((ok, fail) => {
+    if (window.WhopElements) return ok()
+    const s = document.createElement('script')
+    s.src = 'https://cdn.whop.com/elements/amber/elements.js'
+    s.setAttribute('data-whop-elements', '')
+    s.onload = () => (window.WhopElements ? ok() : fail(new Error('no WhopElements')))
+    s.onerror = () => { whop = null; fail(new Error('script')) }
+    document.head.appendChild(s)
+    setTimeout(() => fail(new Error('timeout')), 15000)
+  }))
+  const here = location.origin + location.pathname
+  const utm = (k) => q.get('utm_' + k) || undefined
+  const mountCheckout = () => {
+    const lang = document.documentElement.lang
+    const W = window.WhopElements({ appearance: { theme: { appearance: 'dark', accentColor: 'orange' } }, locale: ['es', 'pt', 'de', 'fr', 'it', 'ja', 'tr'].includes(lang) ? lang : 'en' })
+    const attribution = { utmSource: utm('source'), utmMedium: utm('medium'), utmCampaign: utm('campaign'), utmTerm: utm('term'), utmContent: utm('content') }
+    const checkout = W.checkout.create({
+      plan: PLAN,
+      returnUrl: here + '?checkout=done', // only after a bank or 3-D Secure page; Whop adds payment= and status=
+      ...(Object.values(attribution).some(Boolean) ? { attribution } : {}),
+      onLoadingChange: ({ loading }) => pay.classList.toggle('loading', loading),
+      onComplete: (c) => {
+        if (c.result !== 'payment') return
+        gtag('event', 'purchase', { currency: 'USD', value: 98, transaction_id: c.paymentId })
+        $('.pay-done', pay).hidden = false
+      },
+    })
+    checkout.create('checkout').mount('#whop-checkout')
+    mounted = true
+  }
+  const closePay = () => pay.open && pay.close()
+  if (pay && PLAN && typeof pay.showModal === 'function') {
+    $$('[data-buy]').forEach((a) => a.addEventListener('click', async (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      if (googleVisit && buyGoogle) return // the Google tracking link counts that sale on Whop's side
+      e.preventDefault()
+      pay.classList.add('loading')
+      pay.showModal()
+      window.__lenis?.stop()
+      if (mounted) return pay.classList.remove('loading')
+      try {
+        await loadWhop()
+        mountCheckout()
+      } catch {
+        closePay()
+        location.href = a.href
+      }
+    }))
+    $('[data-pay-close]', pay).addEventListener('click', closePay)
+    pay.addEventListener('click', (e) => { if (e.target === pay) closePay() }) // a click on the dimmed page around it
+    pay.addEventListener('close', () => window.__lenis?.start())
+  }
+  // back from a bank or 3-D Secure page
+  if (q.get('checkout') === 'done' && q.get('status')) {
+    const ok = q.get('status') === 'succeeded'
+    if (ok) gtag('event', 'purchase', { currency: 'USD', value: 98, transaction_id: q.get('payment') || undefined })
+    setTimeout(() => say(ok ? pay.dataset.ok : pay.dataset.fail), 600)
+    history.replaceState(null, '', here)
+  }
+
   // the sample video: muted until asked, then it starts over with the narrator's voice
   const sample = $('[data-sample]')
   const soundBtn = $('[data-sound]')
@@ -185,6 +251,7 @@
   // ---------- motion ----------
   gsap.registerPlugin(ScrollTrigger)
   const lenis = new Lenis({ lerp: 0.11, smoothWheel: true })
+  window.__lenis = lenis // the Buy window stops the smooth scroll while it is open
   lenis.on('scroll', ScrollTrigger.update)
   gsap.ticker.add((t) => lenis.raf(t * 1000))
   gsap.ticker.lagSmoothing(0)

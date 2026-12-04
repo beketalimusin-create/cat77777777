@@ -407,3 +407,33 @@ html[lang="en"] .foot-lang a[hreflang="en"], html[lang="ru"] .foot-lang a[hrefla
 }
 html.rm .app-shot, html.rm .app-shot.on { transition: none; }
 @media (max-width: 760px) { .app-shot img { aspect-ratio: 705 / 881; object-fit: contain; object-position: top; background: #14171b; } }
+
+/* Buy window: Whop's checkout over the page */
+.pay { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--night-2); color: var(--ink); overflow: auto; overscroll-behavior: contain; box-shadow: 0 40px 120px -20px rgba(0, 0, 0, .8); }
+.pay::backdrop { background: rgba(4, 6, 12, .72); backdrop-filter: blur(4px); }
+.pay[open] { animation: pay-in .32s var(--ease); }
+@keyframes pay-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+.pay-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding: 20px 22px 16px; background: var(--night-2); border-bottom: 1px solid var(--line); }
+.pay-head h2 { margin: 0; font: 400 1.25rem/1.15 var(--display); }
+.pay-head p { margin: 6px 0 0; color: var(--muted); font-size: .9rem; }
+.pay-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px -8px 0 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer; transition: background .2s, color .2s; }
+.pay-x:hover { background: rgba(236, 231, 222, .08); color: var(--ink); }
+.pay-body { position: relative; min-height: 360px; padding: 18px 22px 8px; }
+.pay-wait { position: absolute; inset: 0; display: none; place-items: center; margin: 0; color: var(--muted); font-size: .95rem; }
+.pay.loading .pay-wait { display: grid; }
+.pay.loading #whop-checkout { visibility: hidden; }
+.pay-done { margin: 0 22px 8px; padding: 16px 18px; border: 1px solid rgba(255, 122, 77, .45); border-radius: 10px; background: rgba(255, 122, 77, .08); }
+.pay-done h3 { margin: 0 0 6px; font-size: 1rem; }
+.pay-done p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
+.pay-note { margin: 0; padding: 12px 22px 20px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+.pay-note a { color: var(--ink); }
+@media (max-width: 560px) {
+  .pay { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .pay-head { padding: 14px 16px 12px; padding-top: calc(14px + env(safe-area-inset-top)); }
+  .pay-body { padding: 14px 16px 6px; }
+  .pay-done { margin: 0 16px 8px; }
+  .pay-note { padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); }
+}
