@@ -108,6 +108,16 @@
   }))
   const here = location.origin + location.pathname
   const utm = (k) => q.get('utm_' + k) || undefined
+  // purchase-once:start
+  // one purchase event per Whop payment id, so a payment reported by both paths below is counted once
+  const sendPurchase = (id) => {
+    try {
+      if (id && localStorage.getItem('purchase:' + id)) return
+      if (id) localStorage.setItem('purchase:' + id, '1')
+    } catch { /* storage blocked: send anyway */ }
+    gtag('event', 'purchase', { currency: 'USD', value: 98, transaction_id: id || undefined })
+  }
+  // purchase-once:end
   const mountCheckout = () => {
     const lang = document.documentElement.lang
     const W = window.WhopElements({ appearance: { theme: { appearance: 'dark', accentColor: 'orange' } }, locale: ['es', 'pt', 'de', 'fr', 'it', 'ja', 'tr'].includes(lang) ? lang : 'en' })
@@ -119,7 +129,7 @@
       onLoadingChange: ({ loading }) => pay.classList.toggle('loading', loading),
       onComplete: (c) => {
         if (c.result !== 'payment') return
-        gtag('event', 'purchase', { currency: 'USD', value: 98, transaction_id: c.paymentId })
+        sendPurchase(c.paymentId)
         $('.pay-done', pay).hidden = false
       },
     })
@@ -151,7 +161,7 @@
   // back from a bank or 3-D Secure page
   if (q.get('checkout') === 'done' && q.get('status')) {
     const ok = q.get('status') === 'succeeded'
-    if (ok) gtag('event', 'purchase', { currency: 'USD', value: 98, transaction_id: q.get('payment') || undefined })
+    if (ok) sendPurchase(q.get('payment'))
     setTimeout(() => say(ok ? pay.dataset.ok : pay.dataset.fail), 600)
     history.replaceState(null, '', here)
   }
