@@ -558,6 +558,38 @@ export const renderMedia = async () => { await new Promise((r) => setTimeout(r, 
   I.setLang('en')
 }
 
+// ---------- funnel.ts: trial funnel calls to the licence server ----------
+{
+  const F = await load('src/main/funnel.ts')
+  const seen = []
+  let trialAnswer = { allowed: false }
+  const srv = http.createServer((req, res) => {
+    let b = ''
+    req.on('data', (c) => (b += c))
+    req.on('end', () => {
+      seen.push({ path: req.url, body: JSON.parse(b || '{}') })
+      res.setHeader('Content-Type', 'application/json')
+      if (req.url === '/trial') return res.end(JSON.stringify(trialAnswer))
+      if (req.url === '/event') return res.end(JSON.stringify({ ok: true, trialUsed: true }))
+      res.statusCode = 500
+      res.end('{}')
+    })
+  })
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r))
+  const url = `http://127.0.0.1:${srv.address().port}/`
+  const id = { hwid: 'a'.repeat(32), install: '12345678-1234-1234-1234-123456789abc', version: '1.0.6', lang: 'ru' }
+  assert.equal(await F.askTrial(url, id), false); ok('funnel: the server can refuse a second free trial on this computer')
+  assert.deepEqual(seen.at(-1), { path: '/trial', body: id }); ok('funnel: the trial check sends the hashed machine id, install id, version, language')
+  trialAnswer = { allowed: true }
+  assert.equal(await F.askTrial(url, id), true); ok('funnel: an allowed trial')
+  assert.equal(await F.askTrial('http://127.0.0.1:1/', id), true); ok('funnel: no server = trial allowed (never blocks honest people offline)')
+  assert.equal(await F.askTrial('', id), true); ok('funnel: developer build without a licence server = trial allowed')
+  assert.deepEqual(await F.sendEvent(url, id, 'app_start'), { trialUsed: true }); ok('funnel: app_start returns whether the trial was used on this computer')
+  assert.deepEqual(seen.at(-1), { path: '/event', body: { ...id, event: 'app_start' } }); ok('funnel: event body')
+  assert.equal(await F.sendEvent('http://127.0.0.1:1/', id, 'trial_done'), null); ok('funnel: a failed event is silent')
+  srv.close()
+}
+
 // ---------- research.ts (network, optional) ----------
 if (process.argv.includes('--net')) {
   const R = await load('src/main/research.ts')

@@ -7,7 +7,7 @@ import icon from '../../resources/icon.png?asset'
 import { NO_MODEL, type Brief, type EngineEvent, type StageId } from '../shared/types'
 import { AGENTS } from './agents'
 import { Engine, STAGES, ONE_AT_A_TIME } from './engine'
-import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar, getLessons, setLessons, ytGet } from './settings'
+import { publicSettings, update, projectsDir, trialProjectId, setTrialProject, trialUsedHere, markTrialUsedHere, trialDoneSent, markTrialDoneSent, installId, modelFor, brandDir, getUploadPost, getYtApiKey, getRadar, setRadar, getLessons, setLessons, ytGet } from './settings'
 import { resolveChannel, channelVideos, findOutliers, RadarError } from './radar'
 import { channelLessons } from './learn'
 import { initUpdater, installUpdate, updateState, checkForUpdates } from './updater'
@@ -16,7 +16,9 @@ import { listModels, balance, checkKey, voices, speech, presetFor, providerList,
 import { estimateVideo, type AgentPlan } from './estimate'
 import { PRESETS, resolvePreset, activePreset, FREE_FALLBACKS } from './presets'
 import { writeWavBuffer } from './audio'
-import { activate, recheck, licenseRequired, purchaseUrl } from './license'
+import { activate, recheck, licenseRequired, purchaseUrl, hwid } from './license'
+import { askTrial, sendEvent, type Ident } from './funnel'
+import { LICENSE_ENDPOINT } from './config'
 import { startServer, fileUrl } from './server'
 import { FriendlyError } from './ai'
 import { installCrashLog, log, logDir } from './log'
@@ -177,6 +179,8 @@ function createWindow(): void {
 
 // Free trial: without a licence the buyer may make exactly one short video (max 3 min, watermarked).
 const licensed = async (): Promise<boolean> => !licenseRequired() || (await recheck()) === 'valid'
+// Trial funnel (funnel.ts): the same hashed machine id as the licence check, so one trial per computer.
+const ident = (): Ident => ({ hwid: hwid(), install: installId(), version: app.getVersion(), lang: publicSettings().uiLang })
 
 function handlers(): void {
   // Arguments come from the renderer: each handler declares what it expects and checks what matters (pid() below).
@@ -348,6 +352,12 @@ ${list}`, maxTokens: 2000, temperature: 0.6, retries: 3 },
   h('project:create', async (brief: Brief, budget: number) => {
     if (await licensed()) return engine.create(brief, budget)
     if (trialProjectId()) throw new FriendlyError('The free trial video is already made. Buy a licence to make more videos.')
+    // One free trial video per computer: a reinstall or deleted settings do not give a second one.
+    if (trialUsedHere() || !(await askTrial(LICENSE_ENDPOINT, ident()))) {
+      markTrialUsedHere()
+      send({ type: 'settings', settings: publicSettings() })
+      throw new FriendlyError('The free trial video is already made. Buy a licence to make more videos.')
+    }
     const p = engine.create({ ...brief, sourceUrl: undefined, captions: undefined, minutes: Math.min(3, Number(brief.minutes) || 2) }, budget, true)
     setTrialProject(p.id)
     return p
@@ -588,13 +598,24 @@ app.whenReady().then(async () => {
     keepAwake()
   }, licensed)
   engine.canRun = async (id) => (await licensed()) || id === trialProjectId()
-  engine.onSettled = (): void => {
+  engine.onSettled = (p): void => {
     keepAwake()
+    if ((p.trial || p.id === trialProjectId()) && p.video && !trialDoneSent()) {
+      markTrialDoneSent()
+      void sendEvent(LICENSE_ENDPOINT, ident(), 'trial_done')
+    }
     queue.tick().catch((e) => send({ type: 'toast', level: 'error', text: (e as Error).message }))
   }
   handlers()
   createWindow()
   initUpdater(send)
+  // Trial funnel: this computer started the app. The answer says whether its free trial was already used.
+  void sendEvent(LICENSE_ENDPOINT, ident(), 'app_start').then((r) => {
+    if (r?.trialUsed && !trialProjectId() && !trialUsedHere()) {
+      markTrialUsedHere()
+      send({ type: 'settings', settings: publicSettings() })
+    }
+  })
   // Command line topics (see runCli) once the window can show the toast.
   win!.webContents.once('did-finish-load', () => setTimeout(() => runCli(cliPending ?? process.argv), 1500))
   if (DEBUG && process.env.AGENT_STUDIO_AUTOTEST) {

@@ -14,3 +14,7 @@ bucket_name = "smartest-cat-support"
 
 [vars]
 WHOP_APP_ID = "app_O0jVfizuIWsPBy"
+
+# trial funnel summary to Telegram every evening, 15:00 UTC = 20:00 Astana (worker.js scheduled)
+[triggers]
+crons = ["0 15 * * *"]

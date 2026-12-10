@@ -40,7 +40,7 @@ USEFUL
 - Clicking a desk opens that agent's card: what it writes, its cost, provider and model, which can be changed there.
 
 LICENCE AND TRIAL
-- Without a licence the buyer can make one short video (up to 3 minutes, watermarked). The licence ($98, Whop) unlocks everything.
+- Without a licence the buyer can make one short video (up to 3 minutes, watermarked), once per computer: reinstalling the app does not give a second free video. The licence ($98, Whop) unlocks everything.
 - One licence = one computer. To move it: "Reset activation" in the Whop purchase, then enter the key on the new computer.
 - Updates are free and install themselves when the app closes.
 - Windows 10 or 11, 64-bit, about 1 GB of disk space, internet.

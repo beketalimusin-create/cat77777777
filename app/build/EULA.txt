@@ -10,7 +10,7 @@ By installing or using The Smartest Cat AI ("the Software") you agree to these t
 
 4. Third-party material. Images are fetched from public archives and licensed libraries together with their licence information, and music included with the Software is licensed under Creative Commons Attribution 4.0 (credits are written to each project's upload.txt). You are responsible for keeping the required credits and for checking that each item may be used for your purpose.
 
-5. Privacy. Your API keys are stored encrypted on your computer. The Software sends your prompts and project content only to OpenRouter and to the image archives it searches, and sends your licence key and an anonymous machine identifier to the licence server. No other data is collected.
+5. Privacy. Your API keys are stored encrypted on your computer. The Software sends your prompts and project content only to OpenRouter and to the image archives it searches, and sends your licence key and an anonymous machine identifier to the licence server. To count app starts and to allow one free trial video per computer, the Software also sends the licence server the anonymous machine identifier, a random install identifier, the app version and the interface language when it starts and when the trial video is made. No other data is collected.
 
 6. No warranty. The Software is provided "as is", without warranty of any kind. To the maximum extent permitted by law, the authors are not liable for any damages, costs or losses arising from its use, including model costs, platform penalties or claims about published content.
 

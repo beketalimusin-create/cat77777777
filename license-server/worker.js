@@ -10,6 +10,7 @@ const VALID = ['active', 'trialing', 'completed']
 const API = 'https://api.whop.com/api/v1'
 
 import { parseKey, makeKey, verifyUserToken, resetAllowed, keyPage, validateReport, limitKeys, issueTitle, issueBody, seenComment, telegramText, ipBucket, capKeys, DAILY_TELEGRAM, DAILY_ISSUES, downloadFiles } from './lib.js'
+import { validateEvent, validHwid, applyEvent, trialDecision, applyTrial, applyLicence, summary } from './funnel.js'
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -215,7 +216,97 @@ async function notify(env, r, day) {
   }
 }
 
+// ---------------------------------------------------------------- trial funnel (funnel.js)
+//   POST /event {hwid, install, event, version, lang} -> { ok, trialUsed }   app_start, trial_done
+//   POST /trial {hwid, install, version, lang}        -> { allowed }          one free trial video per computer
+//   /validate (licence ok) and GET /download are counted too; a Telegram summary goes out every evening (cron).
+// Records live in the SUPPORT bucket: machines/<hwid>.json, stats/dl/<YYYY-MM-DDTHH>, stats/dl/total.
+const LIMIT_EVENTS = 60
+const recKey = (hwid) => `machines/${hwid.toLowerCase()}.json`
+
+async function counted(env, key) {
+  const n = (await readJson(env.SUPPORT, key)) || 0
+  await env.SUPPORT.put(key, String(n + 1))
+  return n + 1
+}
+
+async function funnelBody(req, env) {
+  if (!env.SUPPORT) return { err: json({ ok: false, reason: 'not_configured' }, 500) }
+  const raw = await req.text()
+  if (raw.length > 4096) return { err: json({ ok: false, reason: 'too_big' }, 413) }
+  let body
+  try { body = JSON.parse(raw) } catch { return { err: json({ ok: false, reason: 'bad_request' }, 400) } }
+  if (!body || !validHwid(body.hwid)) return { err: json({ ok: false, reason: 'bad_request' }, 400) }
+  const day = new Date().toISOString().slice(0, 10)
+  if ((await counted(env, `limits/${day}/e/${String(body.hwid).toLowerCase()}`)) > LIMIT_EVENTS) return { err: json({ ok: false, reason: 'limit' }, 429) }
+  return { body }
+}
+
+async function eventRoute(req, env) {
+  const { body, err } = await funnelBody(req, env)
+  if (err) return err
+  const v = validateEvent(body)
+  if (!v.ok) return json({ ok: false, reason: 'bad_request' }, 400)
+  const now = new Date().toISOString()
+  const rec = applyEvent(await readJson(env.SUPPORT, recKey(v.ev.hwid)), v.ev, now)
+  await env.SUPPORT.put(recKey(v.ev.hwid), JSON.stringify(rec))
+  return json({ ok: true, trialUsed: !trialDecision(rec).allowed })
+}
+
+async function trialRoute(req, env) {
+  const { body, err } = await funnelBody(req, env)
+  if (err) return err
+  const hwid = String(body.hwid)
+  const now = new Date().toISOString()
+  const old = await readJson(env.SUPPORT, recKey(hwid))
+  const { allowed } = trialDecision(old)
+  let rec = applyTrial(old, hwid, allowed, now)
+  const v = validateEvent({ ...body, event: 'app_start' })
+  if (v.ok) {
+    if (v.ev.install) rec.install = v.ev.install
+    if (v.ev.version) rec.version = v.ev.version
+    if (v.ev.lang) rec.lang = v.ev.lang
+  }
+  await env.SUPPORT.put(recKey(hwid), JSON.stringify(rec))
+  return json({ allowed })
+}
+
+async function recordLicence(env, hwid) {
+  if (!env.SUPPORT || !validHwid(hwid)) return
+  const rec = applyLicence(await readJson(env.SUPPORT, recKey(hwid)), hwid, new Date().toISOString())
+  await env.SUPPORT.put(recKey(hwid), JSON.stringify(rec))
+}
+
+async function countDownload(env) {
+  if (!env.SUPPORT) return
+  await counted(env, `stats/dl/${new Date().toISOString().slice(0, 13)}`)
+  await counted(env, 'stats/dl/total')
+}
+
+async function funnelSummary(env, nowMs) {
+  const recs = []
+  let cursor
+  do {
+    const page = await env.SUPPORT.list({ prefix: 'machines/', cursor, limit: 1000 })
+    for (const o of page.objects) {
+      const r = await readJson(env.SUPPORT, o.key)
+      if (r) recs.push(r)
+    }
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor && recs.length < 20000)
+  let day = 0
+  for (let h = 0; h < 24; h++) day += (await readJson(env.SUPPORT, `stats/dl/${new Date(nowMs - h * 3600 * 1000).toISOString().slice(0, 13)}`)) || 0
+  const total = (await readJson(env.SUPPORT, 'stats/dl/total')) || 0
+  return summary(recs, { day, total }, nowMs)
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    if (!env.SUPPORT) return
+    const s = await funnelSummary(env, event.scheduledTime || Date.now())
+    await telegram(env, s.text)
+  },
+
   async fetch(req, env, ctx) {
     const url = new URL(req.url)
     const exp = /^\/whop\/experiences\/(exp_[A-Za-z0-9]{1,40})(\/reset)?\/?$/.exec(url.pathname)
@@ -224,6 +315,7 @@ export default {
     if (req.method === 'GET' || req.method === 'HEAD') {
       if (url.pathname.startsWith('/updates/')) return serveRelease(req, env, decodeURIComponent(url.pathname.slice(9)))
       if (url.pathname === '/download') {
+        if (req.method === 'GET') ctx.waitUntil(countDownload(env).catch(() => {}))
         const yml = env.RELEASES && (await env.RELEASES.get('latest.yml'))
         let file = null
         for (const f of downloadFiles(yml ? await yml.text() : '')) if (await env.RELEASES.head(f)) { file = f; break }
@@ -231,6 +323,8 @@ export default {
       }
     }
     if (req.method === 'POST' && url.pathname === '/support') return supportRoute(req, env, ctx)
+    if (req.method === 'POST' && url.pathname === '/event') return eventRoute(req, env)
+    if (req.method === 'POST' && url.pathname === '/trial') return trialRoute(req, env)
     if (req.method !== 'POST' || url.pathname !== '/validate') return json({ error: 'not found' }, 404)
     if (!env.WHOP_API_KEY) return json({ valid: false, reason: 'not_configured' }, 500)
     let body
@@ -268,9 +362,11 @@ export default {
       const m2 = await again.json()
       const stored = m2.metadata && m2.metadata.hwid
       if (stored && stored !== hwid) return json({ valid: false, reason: 'bound_to_another_machine' })
+      ctx.waitUntil(recordLicence(env, hwid).catch(() => {}))
       return json({ valid: true })
     }
     if (bound !== hwid) return json({ valid: false, reason: 'bound_to_another_machine' })
+    ctx.waitUntil(recordLicence(env, hwid).catch(() => {}))
     return json({ valid: true })
   },
 }

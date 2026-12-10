@@ -27,6 +27,8 @@ interface Stored {
   license: { status: 'dev' | 'valid' | 'invalid' | 'none'; keyHint: string; checkedAt: number; hwid?: string }
   licenseSeal?: string   // the licence state encrypted with Windows DPAPI: editing settings.json by hand does not unlock the app
   trialProjectId?: string
+  trialUsedHere?: boolean   // the licence server says this computer already used its free trial video (funnel.ts)
+  trialDoneSent?: boolean   // trial_done was reported to the licence server
   uiLang?: string
   providerKeys?: Record<string, string>   // encrypted API keys of other providers (OpenRouter keeps keyEnc)
   customBase?: string
@@ -172,7 +174,7 @@ export function publicSettings(): Settings {
     projectsDir: projectsDir(),
     onboarded: s.onboarded,
     license: { status: licenseState().status, keyHint: s.license.keyHint, checkedAt: licenseState().checkedAt },
-    trial: { available: !!LICENSE_ENDPOINT && licenseState().status !== 'valid' && !s.trialProjectId, projectId: s.trialProjectId },
+    trial: { available: !!LICENSE_ENDPOINT && licenseState().status !== 'valid' && !s.trialProjectId && !s.trialUsedHere, projectId: s.trialProjectId },
     uiLang: s.uiLang ?? installLang(),
     youtube: { connected: !!s.yt?.refreshEnc, channel: s.yt?.channel, ownClient: !!s.yt?.clientId, builtInClient: !!YT_CLIENT_ID, verified: YT_VERIFIED, analytics: !!s.yt?.refreshEnc && !!s.yt?.analytics },
     brand: getBrand(),
@@ -216,6 +218,14 @@ export function markReportSent(fp: string, day: string): void {
 export const trialProjectId = (): string | undefined => load().trialProjectId
 export function setTrialProject(id: string): void {
   save({ ...load(), trialProjectId: id })
+}
+export const trialUsedHere = (): boolean => !!load().trialUsedHere
+export function markTrialUsedHere(): void {
+  save({ ...load(), trialUsedHere: true })
+}
+export const trialDoneSent = (): boolean => !!load().trialDoneSent
+export function markTrialDoneSent(): void {
+  save({ ...load(), trialDoneSent: true })
 }
 
 // YouTube: refresh token and the buyer's own OAuth client (optional) are stored encrypted
